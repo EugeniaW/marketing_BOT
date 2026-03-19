@@ -1,0 +1,5 @@
+.env
+.env.*
+*.log
+reports/
+node_modules/
