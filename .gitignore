@@ -1,5 +1,10 @@
-.env
-.env.*
-*.log
-reports/
-node_modules/
+# Fonts (large binary files)
+**/*.ttf
+**/*.otf
+# Raw inbound media
+.openclaw/
+# Python cache
+__pycache__/
+*.pyc
+# OS
+.DS_Store
