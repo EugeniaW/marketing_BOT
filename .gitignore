@@ -1,10 +1,26 @@
-# Fonts (large binary files)
+# Fonts
 **/*.ttf
 **/*.otf
-# Raw inbound media
-.openclaw/
-# Python cache
+~/.marketing-bot-fonts/
+~/.deep-research-fonts/
+
+# Generated reports (keep examples only)
+research/research-*/
+research/ai-writing-tools/
+research-白酒-*/
+
+# Secrets
+.env
+
+# Python
 __pycache__/
 *.pyc
+*.pyo
+.venv/
+venv/
+
 # OS
 .DS_Store
+
+# OpenClaw internal
+.openclaw/
