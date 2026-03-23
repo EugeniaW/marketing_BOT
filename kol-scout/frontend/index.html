@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head> 
+  <meta charset="UTF-8" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> 
+  <title>网红搜索大模型系统  — KOL 管理平台  V1.0</title> 
+  <style> 
+    /* ===== 全局重置与基础样式  ===== */ 
+    *, *::before, *::after { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+    } 
+    :root { 
+      --bg-primary:    #0a0a0f; 
+      --bg-secondary:  #111118; 
+      --bg-card:       #16161e; 
+      --bg-header:     #0d0d18; 
+      --bg-hover:      #1a1a2e; 
+      --bg-input:      #1e1e2e; 
+      --border-main:   #2a2a4a; 
+      --border-light:  #1e1e30; 
+      --text-primary:  #e8e8f0; 
+      --text-secondary:#9ba8c0; 
+      --text-muted:    #555566; 
+      --accent-red:    #fe2c55; 
+      --accent-blue:   #4dabf7; 
+      --accent-green:  #69db7c; 
+      --accent-yellow: #ffd43b; 
+      --accent-orange: #ffa94d; 
+      --score-s:       #2d8a4e; 
+      --score-a:       #2f9e44; 
+      --score-b:       #5c940d; 
+      --score-c:       #e67700; 
+      --score-d:       #e8590c; 
+      --score-f:       #c92a2a; 
+      --radius-sm:     6px; 
+      --radius-md:     10px; 
+      --radius-lg:     16px; 
+      --shadow-sm:     0 1px 4px rgba(0,0,0,0.4); 
+      --shadow-md:     0 4px 16px rgba(0,0,0,0.5); 
+      --shadow-lg:     0 8px 32px rgba(0,0,0,0.6); 
+      --transition:    0.15s ease; 
+    } 
+    html { font-size: 14px; scroll-behavior: smooth; } 
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", 
+                   "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; 
+      background: var(--bg-primary); 
+      color: var(--text-primary); 
+      min-height: 100vh; 
+      line-height: 1.5; 
+    } 
+    a { color: inherit; text-decoration: none; } 
+    button { 
+      cursor: pointer; 
+      border: none; 
+      background: none; 
+      font-family: inherit; 
+      font-size: inherit; 
+    } 
+    input, select { 
+      font-family: inherit; 
+      font-size: inherit; 
+    } 
+    /* ===== 滚动条样式  ===== */ 
+    ::-webkit-scrollbar { width: 6px; height: 6px; } 
+    ::-webkit-scrollbar-track { background: var(--bg-primary); } 
+    ::-webkit-scrollbar-thumb { background: var(--border-main); border-
+radius: 3px; } 
+    ::-webkit-scrollbar-thumb:hover { background: #3a3a6a; } 
+ 
+    /* ===== 顶部导航栏  ===== */ 
+    .navbar { 
+      position: sticky; 
+      top: 0; 
+      z-index: 100; 
+      background: var(--bg-header); 
+      border-bottom: 1px solid var(--border-main); 
+      padding: 0 32px; 
+      height: 56px; 
+      display: flex; 
+      align-items: center; 
+      gap: 20px; 
+      backdrop-filter: blur(12px); 
+    } 
+    .navbar-brand { 
+      display: flex; 
+      align-items: center; 
+      gap: 10px; 
+      font-size: 16px; 
+      font-weight: 700; 
+      color: var(--text-primary); 
+      letter-spacing: -0.3px; 
+    } 
+    .navbar-brand .logo-icon { 
+      width: 32px; 
+      height: 32px; 
+      background: linear-gradient(135deg, var(--accent-red), #ff6b8a); 
+      border-radius: var(--radius-sm); 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      font-size: 16px; 
+    } 
+    .navbar-brand .version-tag { 
+      font-size: 11px; 
+      font-weight: 600; 
+      background: var(--accent-red); 
+      color: #fff; 
+      padding: 2px 8px; 
+      border-radius: 20px; 
+      letter-spacing: 0.5px; 
+    } 
+    .navbar-divider { 
+      width: 1px; 
+      height: 20px; 
+      background: var(--border-main); 
+    } 
+    .navbar-nav { 
+      display: flex; 
+      gap: 4px; 
+      flex: 1; 
+    } 
+    .nav-tab { 
+      padding: 6px 14px; 
+      border-radius: var(--radius-sm); 
+      font-size: 13px; 
+      font-weight: 500; 
+      color: var(--text-secondary); 
+      cursor: pointer; 
+      transition: var(--transition); 
+    } 
+    .nav-tab:hover { background: var(--bg-hover); color: var(--text-
+primary); } 
+    .nav-tab.active { background: var(--bg-hover); color: var(--accent-
+blue); } 
+    .navbar-actions { 
+      display: flex; 
+      align-items: center; 
+      gap: 10px; 
+      margin-left: auto; 
+    } 
+    .btn-export { 
+      padding: 7px 16px; 
+      background: var(--bg-card); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-sm); 
+      color: var(--text-secondary); 
+      font-size: 12px; 
+      font-weight: 500; 
+      display: flex; 
+      align-items: center; 
+      gap: 6px; 
+      transition: var(--transition); 
+    } 
+    .btn-export:hover { border-color: var(--accent-blue); color: var(--
+accent-blue); } 
+    .refresh-time { 
+      font-size: 11px; 
+      color: var(--text-muted); 
+    } 
+ 
+    /* ===== 主体页面布局  ===== */ 
+    .page-layout { 
+      display: flex; 
+      min-height: calc(100vh - 56px); 
+    } 
+ 
+    /* ===== 左侧侧边栏  ===== */ 
+    .sidebar { 
+      width: 220px; 
+      flex-shrink: 0; 
+      background: var(--bg-secondary); 
+      border-right: 1px solid var(--border-light); 
+      padding: 20px 0; 
+      position: sticky; 
+      top: 56px; 
+      height: calc(100vh - 56px); 
+      overflow-y: auto; 
+    } 
+    .sidebar-section { 
+      padding: 0 16px 16px; 
+    } 
+    .sidebar-label { 
+      font-size: 10px; 
+      font-weight: 700; 
+      letter-spacing: 1px; 
+      color: var(--text-muted); 
+      text-transform: uppercase; 
+      padding: 8px 4px 6px; 
+    } 
+    .sidebar-item { 
+      display: flex; 
+      align-items: center; 
+      gap: 8px; 
+      padding: 8px 10px; 
+      border-radius: var(--radius-sm); 
+      font-size: 13px; 
+      color: var(--text-secondary); 
+      cursor: pointer; 
+      transition: var(--transition); 
+      margin-bottom: 2px; 
+    } 
+    .sidebar-item:hover { background: var(--bg-hover); color: var(--text-
+primary); } 
+    .sidebar-item.active { background: var(--bg-hover); color: var(--
+accent-blue); } 
+    .sidebar-item .item-icon { font-size: 14px; opacity: 0.8; } 
+    .sidebar-item .item-count { 
+      margin-left: auto; 
+      font-size: 11px; 
+      background: var(--bg-card); 
+      padding: 1px 7px; 
+      border-radius: 10px; 
+      color: var(--text-muted); 
+    } 
+    .sidebar-divider { 
+      height: 1px; 
+      background: var(--border-light); 
+      margin: 8px 16px; 
+    } 
+    .platform-badge { 
+      width: 8px; 
+      height: 8px; 
+      border-radius: 50%; 
+      flex-shrink: 0; 
+    } 
+    .platform-tiktok { background: var(--accent-red); } 
+    .platform-youtube { background: #ff0000; } 
+    .platform-all { background: var(--accent-blue); } 
+ 
+    /* ===== 主内容区  ===== */ 
+    .main-content { 
+      flex: 1; 
+      min-width: 0; 
+      display: flex; 
+      flex-direction: column; 
+    } 
+ 
+    /* ===== 统计看板  ===== */ 
+    .stats-dashboard { 
+      padding: 20px 24px 0; 
+      display: grid; 
+      grid-template-columns: repeat(6, 1fr); 
+      gap: 12px; 
+    } 
+    .stat-card { 
+      background: var(--bg-card); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-md); 
+      padding: 14px 16px; 
+      position: relative; 
+      overflow: hidden; 
+      transition: var(--transition); 
+    } 
+    .stat-card:hover { 
+      border-color: #3a3a6a; 
+      transform: translateY(-1px); 
+      box-shadow: var(--shadow-md); 
+    } 
+    .stat-card::before { 
+      content: ''; 
+      position: absolute; 
+      top: 0; left: 0; right: 0; 
+      height: 2px; 
+    } 
+    .stat-card.blue::before  { background: var(--accent-blue); } 
+    .stat-card.green::before { background: var(--accent-green); } 
+    .stat-card.red::before   { background: var(--accent-red); } 
+    .stat-card.yellow::before{ background: var(--accent-yellow); } 
+    .stat-card.orange::before{ background: var(--accent-orange); } 
+    .stat-card.purple::before{ background: #cc5de8; } 
+    .stat-num { 
+      font-size: 22px; 
+      font-weight: 800; 
+      color: var(--text-primary); 
+      line-height: 1; 
+      margin-bottom: 4px; 
+    } 
+    .stat-label { 
+      font-size: 11px; 
+      color: var(--text-secondary); 
+      font-weight: 500; 
+    } 
+    .stat-trend { 
+      position: absolute; 
+      top: 12px; right: 12px; 
+      font-size: 10px; 
+      color: var(--accent-green); 
+    } 
+    .stat-icon { 
+      position: absolute; 
+      bottom: 8px; right: 12px; 
+      font-size: 20px; 
+      opacity: 0.12; 
+    } 
+ 
+    /* ===== 搜索与筛选工具栏  ===== */ 
+    .filter-bar { 
+      margin: 16px 24px 0; 
+      padding: 14px 16px; 
+      background: var(--bg-card); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-md); 
+      display: flex; 
+      align-items: center; 
+      gap: 12px; 
+      flex-wrap: wrap; 
+    } 
+    .search-wrapper { 
+      position: relative; 
+      flex: 1; 
+      min-width: 200px; 
+    } 
+    .search-icon { 
+      position: absolute; 
+      left: 10px; 
+      top: 50%; 
+      transform: translateY(-50%); 
+      color: var(--text-muted); 
+      font-size: 13px; 
+      pointer-events: none; 
+    } 
+    .search-input { 
+      width: 100%; 
+      padding: 8px 12px 8px 32px; 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-sm); 
+      color: var(--text-primary); 
+      font-size: 13px; 
+      outline: none; 
+      transition: var(--transition); 
+    } 
+    .search-input::placeholder { color: var(--text-muted); } 
+    .search-input:focus { 
+      border-color: var(--accent-blue); 
+      box-shadow: 0 0 0 2px rgba(77,171,247,0.15); 
+    } 
+    .filter-group { 
+      display: flex; 
+      align-items: center; 
+      gap: 6px; 
+      flex-shrink: 0; 
+    } 
+    .filter-label { 
+      font-size: 12px; 
+      color: var(--text-secondary); 
+      white-space: nowrap; 
+    } 
+    .filter-select { 
+      padding: 7px 10px; 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-sm); 
+      color: var(--text-primary); 
+      font-size: 12px; 
+      outline: none; 
+      cursor: pointer; 
+      transition: var(--transition); 
+    } 
+    .filter-select:focus { border-color: var(--accent-blue); } 
+    .filter-divider { 
+      width: 1px; 
+      height: 20px; 
+      background: var(--border-main); 
+      flex-shrink: 0; 
+    } 
+    .filter-tags { 
+      display: flex; 
+      gap: 6px; 
+      flex-wrap: wrap; 
+    } 
+    .filter-tag { 
+      padding: 4px 10px; 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-main); 
+      border-radius: 20px; 
+      font-size: 11px; 
+      color: var(--text-secondary); 
+      cursor: pointer; 
+      transition: var(--transition); 
+    } 
+    .filter-tag:hover { border-color: var(--accent-blue); color: var(--
+accent-blue); } 
+    .filter-tag.active { 
+      background: rgba(77,171,247,0.12); 
+      border-color: var(--accent-blue); 
+      color: var(--accent-blue); 
+    } 
+    .result-count { 
+      margin-left: auto; 
+      padding: 5px 14px; 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-main); 
+      border-radius: 20px; 
+      font-size: 12px; 
+      color: var(--text-secondary); 
+      flex-shrink: 0; 
+      white-space: nowrap; 
+    } 
+    .result-count span { color: var(--text-primary); font-weight: 600; } 
+ 
+    /* ===== 数据表格区域  ===== */ 
+    .table-container { 
+      margin: 14px 24px 24px; 
+      background: var(--bg-card); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-md); 
+      overflow: hidden; 
+    } 
+    .table-header { 
+      padding: 12px 16px; 
+      display: flex; 
+      align-items: center; 
+      gap: 10px; 
+      border-bottom: 1px solid var(--border-light); 
+      background: var(--bg-secondary); 
+    } 
+    .table-title { 
+      font-size: 13px; 
+      font-weight: 600; 
+      color: var(--text-primary); 
+    } 
+    .table-subtitle { 
+      font-size: 11px; 
+      color: var(--text-muted); 
+    } 
+    .table-actions { 
+      margin-left: auto; 
+      display: flex; 
+      gap: 8px; 
+    } 
+    .table-btn { 
+      padding: 5px 12px; 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-sm); 
+      font-size: 11px; 
+      color: var(--text-secondary); 
+      display: flex; 
+      align-items: center; 
+      gap: 4px; 
+      transition: var(--transition); 
+    } 
+    .table-btn:hover { border-color: var(--accent-blue); color: var(--
+accent-blue); } 
+    .table-scroll { 
+      overflow-x: auto; 
+      overflow-y: auto; 
+      max-height: 60vh; 
+    } 
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      font-size: 13px; 
+      white-space: nowrap; 
+    } 
+    thead { 
+      position: sticky; 
+      top: 0; 
+      z-index: 10; 
+    } 
+    thead th { 
+      background: var(--bg-secondary); 
+      color: var(--text-secondary); 
+      font-weight: 600; 
+      font-size: 11px; 
+      text-align: left; 
+      padding: 10px 14px; 
+      border-bottom: 1px solid var(--border-main); 
+      cursor: pointer; 
+      user-select: none; 
+      letter-spacing: 0.3px; 
+      text-transform: uppercase; 
+      white-space: nowrap; 
+    } 
+    thead th:hover { color: var(--text-primary); } 
+    thead th.sorted { color: var(--accent-blue); } 
+    thead th .sort-arrow { margin-left: 4px; opacity: 0.4; font-size: 10px; 
+} 
+    thead th.sorted .sort-arrow { opacity: 1; } 
+    tbody tr { 
+      border-bottom: 1px solid var(--border-light); 
+      transition: background var(--transition); 
+    } 
+    tbody tr:last-child { border-bottom: none; } 
+    tbody tr:hover { background: var(--bg-hover); } 
+    td { 
+      padding: 10px 14px; 
+      vertical-align: middle; 
+      max-width: 240px; 
+    } 
+    /* ===== 表格列专属样式  ===== */ 
+    .col-rank { 
+      width: 40px; 
+      color: var(--text-muted); 
+      font-size: 12px; 
+      font-weight: 600; 
+      text-align: center; 
+    } 
+    .col-handle a { 
+      color: var(--accent-red); 
+      font-weight: 600; 
+      font-size: 13px; 
+      transition: var(--transition); 
+    } 
+    .col-handle a:hover { text-decoration: underline; opacity: 0.85; } 
+    .col-platform { 
+      width: 28px; 
+      text-align: center; 
+    } 
+    .platform-icon { 
+      display: inline-flex; 
+      align-items: center; 
+      justify-content: center; 
+      width: 22px; 
+      height: 22px; 
+      border-radius: 4px; 
+      font-size: 12px; 
+    } 
+    .pi-tiktok { background: #1a0a10; color: var(--accent-red); } 
+    .pi-youtube { background: #1a0808; color: #ff4444; } 
+    .col-name { min-width: 160px; max-width: 220px; } 
+    .name-main { 
+      font-weight: 600; 
+      color: var(--text-primary); 
+      font-size: 13px; 
+      overflow: hidden; 
+      text-overflow: ellipsis; 
+      white-space: nowrap; 
+    } 
+    .name-bio { 
+      font-size: 11px; 
+      color: var(--text-muted); 
+      margin-top: 2px; 
+      overflow: hidden; 
+      text-overflow: ellipsis; 
+      white-space: nowrap; 
+      max-width: 220px; 
+    } 
+    .col-num { 
+      text-align: right; 
+      font-variant-numeric: tabular-nums; 
+      font-size: 13px; 
+    } 
+    .num-followers { color: #b2f2bb; } 
+    .num-views    { color: #74c0fc; } 
+    .num-days     { color: #ffd43b; } 
+    .num-empty    { color: var(--text-muted); } 
+    .col-email { max-width: 180px; } 
+    .email-link { 
+      color: #69db7c; 
+      font-size: 12px; 
+      overflow: hidden; 
+      text-overflow: ellipsis; 
+      display: block; 
+      max-width: 170px; 
+      transition: var(--transition); 
+    } 
+    .email-link:hover { text-decoration: underline; } 
+    .no-data { color: var(--text-muted); font-size: 12px; } 
+    .col-titles { max-width: 260px; min-width: 180px; } 
+    .title-tags { display: flex; flex-wrap: wrap; gap: 3px; } 
+    .title-tag { 
+      display: inline-block; 
+      padding: 2px 8px; 
+      background: #0e1a2e; 
+      border: 1px solid #1e3050; 
+      border-radius: 4px; 
+      font-size: 11px; 
+      color: #74c0fc; 
+      max-width: 220px; 
+      overflow: hidden; 
+      text-overflow: ellipsis; 
+      white-space: nowrap; 
+      vertical-align: middle; 
+    } 
+    .col-score { width: 70px; text-align: center; } 
+    .score-badge { 
+      display: inline-flex; 
+      align-items: center; 
+      justify-content: center; 
+      width: 38px; 
+      height: 38px; 
+      border-radius: 50%; 
+      font-weight: 800; 
+      font-size: 13px; 
+    } 
+    .sb-s  { background: #0d2b14; color: #69db7c; border: 2px solid 
+#2f9e44; } 
+    .sb-a  { background: #0f2b18; color: #95de64; border: 2px solid 
+#5c940d; } 
+    .sb-b  { background: #1a2b10; color: #c0eb75; border: 2px solid 
+#74b816; } 
+    .sb-c  { background: #2b1e08; color: #ffd43b; border: 2px solid 
+#e67700; } 
+    .sb-d  { background: #2b1508; color: #ffa94d; border: 2px solid 
+#e8590c; } 
+    .sb-e  { background: #2b0e0e; color: #ff8787; border: 2px solid 
+#c92a2a; } 
+    .sb-f  { background: #1a1a1a; color: #555; border: 2px solid #333; } 
+ 
+    /* ===== 无结果提示  ===== */ 
+    .empty-state { 
+      padding: 60px 20px; 
+      text-align: center; 
+      color: var(--text-muted); 
+    } 
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; 
+opacity: 0.4; } 
+    .empty-state .empty-title { font-size: 16px; color: var(--text-
+secondary); margin-bottom: 6px; } 
+    .empty-state .empty-hint { font-size: 13px; } 
+ 
+    /* ===== 分析图表区  ===== */ 
+    .analytics-section { 
+      margin: 0 24px 16px; 
+      display: grid; 
+      grid-template-columns: 1fr 1fr 1fr; 
+      gap: 12px; 
+    } 
+    .chart-card { 
+      background: var(--bg-card); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-md); 
+      padding: 16px; 
+    } 
+    .chart-title { 
+      font-size: 12px; 
+      font-weight: 600; 
+      color: var(--text-secondary); 
+      text-transform: uppercase; 
+      letter-spacing: 0.5px; 
+      margin-bottom: 14px; 
+      display: flex; 
+      align-items: center; 
+      gap: 6px; 
+    } 
+    .score-dist { display: flex; flex-direction: column; gap: 6px; } 
+    .dist-row { display: flex; align-items: center; gap: 8px; } 
+    .dist-label { width: 30px; font-size: 11px; color: var(--text-
+secondary); text-align: right; } 
+    .dist-bar-wrap { flex: 1; height: 14px; background: var(--bg-input); 
+border-radius: 7px; overflow: hidden; } 
+    .dist-bar { height: 100%; border-radius: 7px; transition: width 0.6s 
+ease; } 
+    .dist-count { width: 24px; font-size: 11px; color: var(--text-muted); 
+text-align: right; } 
+    .top-stats { display: flex; flex-direction: column; gap: 8px; } 
+    .top-stat-row { 
+      display: flex; 
+      align-items: center; 
+      gap: 10px; 
+      padding: 8px 10px; 
+      background: var(--bg-input); 
+      border-radius: var(--radius-sm); 
+    } 
+    .top-stat-icon { font-size: 16px; } 
+    .top-stat-label { font-size: 12px; color: var(--text-secondary); } 
+    .top-stat-value { margin-left: auto; font-size: 13px; font-weight: 700; 
+color: var(--text-primary); } 
+    .email-coverage { display: flex; align-items: center; justify-content: 
+center; flex-direction: column; gap: 8px; } 
+    .coverage-circle { 
+      width: 80px; 
+      height: 80px; 
+      border-radius: 50%; 
+      background: conic-gradient(var(--accent-green) 0deg, var(--accent-
+green) var(--pct), var(--bg-input) var(--pct)); 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      position: relative; 
+    } 
+    .coverage-inner { 
+      width: 60px; 
+      height: 60px; 
+      background: var(--bg-card); 
+      border-radius: 50%; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      font-size: 16px; 
+      font-weight: 800; 
+      color: var(--accent-green); 
+    } 
+    .coverage-label { font-size: 11px; color: var(--text-muted); } 
+ 
+    /* ===== 详情弹窗  ===== */ 
+    .modal-overlay { 
+      position: fixed; 
+      inset: 0; 
+      background: rgba(0,0,0,0.7); 
+      backdrop-filter: blur(4px); 
+      z-index: 200; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      opacity: 0; 
+      pointer-events: none; 
+      transition: opacity 0.2s ease; 
+    } 
+    .modal-overlay.open { opacity: 1; pointer-events: all; } 
+    .modal { 
+      background: var(--bg-card); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-lg); 
+      width: 560px; 
+      max-width: 95vw; 
+      max-height: 85vh; 
+      overflow-y: auto; 
+      box-shadow: var(--shadow-lg); 
+      transform: translateY(20px); 
+      transition: transform 0.2s ease; 
+    } 
+    .modal-overlay.open .modal { transform: translateY(0); } 
+    .modal-header { 
+      padding: 20px 24px 16px; 
+      border-bottom: 1px solid var(--border-light); 
+      display: flex; 
+      align-items: flex-start; 
+      gap: 16px; 
+    } 
+    .modal-avatar { 
+      width: 48px; 
+      height: 48px; 
+      border-radius: 50%; 
+      background: linear-gradient(135deg, var(--accent-red), #ff6b8a); 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      font-size: 20px; 
+      flex-shrink: 0; 
+    } 
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 3px; } 
+    .modal-handle { font-size: 13px; color: var(--accent-red); } 
+    .modal-close { 
+      margin-left: auto; 
+      width: 28px; 
+      height: 28px; 
+      border-radius: 6px; 
+      background: var(--bg-input); 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      color: var(--text-muted); 
+      font-size: 16px; 
+      cursor: pointer; 
+      transition: var(--transition); 
+      flex-shrink: 0; 
+    } 
+    .modal-close:hover { background: var(--bg-hover); color: var(--text-
+primary); } 
+    .modal-body { padding: 20px 24px; } 
+    .detail-grid { 
+      display: grid; 
+      grid-template-columns: 1fr 1fr; 
+      gap: 12px; 
+      margin-bottom: 16px; 
+    } 
+    .detail-item { 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-light); 
+      border-radius: var(--radius-sm); 
+      padding: 10px 12px; 
+    } 
+    .detail-item-label { font-size: 10px; color: var(--text-muted); text-
+transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; } 
+    .detail-item-value { font-size: 14px; font-weight: 600; color: var(--
+text-primary); } 
+    .detail-bio { 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-light); 
+      border-radius: var(--radius-sm); 
+      padding: 10px 12px; 
+      margin-bottom: 16px; 
+    } 
+    .detail-bio-label { font-size: 10px; color: var(--text-muted); text-
+transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; } 
+    .detail-bio-text { font-size: 13px; color: var(--text-secondary); line-
+height: 1.6; } 
+    .detail-scores { 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-light); 
+      border-radius: var(--radius-sm); 
+      padding: 12px; 
+      margin-bottom: 16px; 
+    } 
+    .detail-scores-title { font-size: 10px; color: var(--text-muted); text-
+transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; } 
+    .score-breakdown { display: flex; flex-direction: column; gap: 6px; } 
+    .score-row { display: flex; align-items: center; gap: 8px; } 
+    .score-row-label { width: 80px; font-size: 11px; color: var(--text-
+secondary); } 
+    .score-bar-wrap { flex: 1; height: 8px; background: var(--bg-card); 
+border-radius: 4px; overflow: hidden; } 
+    .score-bar { height: 100%; border-radius: 4px; background: var(--
+accent-blue); transition: width 0.6s ease; } 
+    .score-row-val { width: 28px; font-size: 11px; color: var(--text-
+muted); text-align: right; } 
+    .detail-actions { display: flex; gap: 10px; } 
+    .detail-btn { 
+      flex: 1; 
+      padding: 10px; 
+      border-radius: var(--radius-sm); 
+      font-size: 13px; 
+      font-weight: 600; 
+      text-align: center; 
+      transition: var(--transition); 
+      cursor: pointer; 
+    } 
+    .detail-btn-primary { 
+      background: var(--accent-red); 
+      color: #fff; 
+    } 
+    .detail-btn-primary:hover { opacity: 0.9; } 
+    .detail-btn-secondary { 
+      background: var(--bg-input); 
+      border: 1px solid var(--border-main); 
+      color: var(--text-secondary); 
+    } 
+    .detail-btn-secondary:hover { border-color: var(--accent-blue); color: 
+var(--accent-blue); } 
+ 
+    /* ===== 页脚  ===== */ 
+    .footer { 
+      padding: 16px 24px; 
+      border-top: 1px solid var(--border-light); 
+      display: flex; 
+      align-items: center; 
+      gap: 16px; 
+      font-size: 11px; 
+      color: var(--text-muted); 
+    } 
+    .footer-brand { font-weight: 600; color: var(--text-secondary); } 
+    .footer-sep { color: var(--border-main); } 
+ 
+    /* ===== 响应式适配  ===== */ 
+    @media (max-width: 1200px) { 
+      .stats-dashboard { grid-template-columns: repeat(3, 1fr); } 
+      .analytics-section { grid-template-columns: 1fr 1fr; } 
+      .sidebar { display: none; } 
+    } 
+    @media (max-width: 768px) { 
+      .stats-dashboard { grid-template-columns: repeat(2, 1fr); } 
+      .analytics-section { grid-template-columns: 1fr; } 
+      .navbar { padding: 0 16px; } 
+      .filter-bar { margin: 12px 16px 0; } 
+      .table-container { margin: 12px 16px 16px; } 
+      .stats-dashboard { padding: 12px 16px 0; } 
+    } 
+ 
+    /* ===== 加载动画  ===== */ 
+    @keyframes pulse { 
+      0%, 100% { opacity: 1; } 
+      50% { opacity: 0.4; } 
+    } 
+    .skeleton { 
+      background: var(--bg-input); 
+      border-radius: 4px; 
+      animation: pulse 1.5s ease-in-out infinite; 
+    } 
+ 
+    /* ===== Toast 通知  ===== */ 
+    .toast-container { 
+      position: fixed; 
+      bottom: 24px; 
+      right: 24px; 
+      z-index: 300; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 8px; 
+    } 
+    .toast { 
+      padding: 10px 16px; 
+      background: var(--bg-card); 
+      border: 1px solid var(--border-main); 
+      border-radius: var(--radius-md); 
+      font-size: 13px; 
+      color: var(--text-primary); 
+      box-shadow: var(--shadow-md); 
+      display: flex; 
+      align-items: center; 
+      gap: 8px; 
+      transform: translateX(120%); 
+      transition: transform 0.3s ease; 
+      max-width: 320px; 
+    } 
+    .toast.show { transform: translateX(0); } 
+    .toast-icon { font-size: 15px; } 
+    .toast-success .toast-icon { color: var(--accent-green); } 
+    .toast-info .toast-icon    { color: var(--accent-blue); } 
+  </style>
+</head>
+<body> 
+ 
+<!-- ===== 顶部导航栏  ===== -->
+<nav class="navbar"> 
+  <div class="navbar-brand"> 
+    <div class="logo-icon"> </div> 
+    网红搜索大模型系统 
+    <span class="version-tag">V1.0</span> 
+  </div> 
+  <div class="navbar-divider"></div> 
+  <nav class="navbar-nav"> 
+    <div class="nav-tab active" onclick="switchView('table')">   KOL 列表
+</div> 
+    <div class="nav-tab" onclick="switchView('analytics')">   数据分析</div> 
+    <div class="nav-tab" onclick="switchView('email')">✉  邮件管理</div> 
+  </nav> 
+  <div class="navbar-actions"> 
+    <span class="refresh-time" id="refreshTime">数据更新：加载中 ...</span> 
+    <button class="btn-export" onclick="exportCSV()">⬇  导出  CSV</button> 
+  </div>
+</nav> 
+ 
+<div class="page-layout"> 
+ 
+  <!-- ===== 左侧侧边栏  ===== --> 
+  <aside class="sidebar"> 
+    <div class="sidebar-section"> 
+      <div class="sidebar-label">平台筛选</div> 
+      <div class="sidebar-item active" onclick="filterPlatform('all')"> 
+        <span class="platform-badge platform-all"></span> 全部平台 
+        <span class="item-count" id="countAll">64</span> 
+      </div> 
+      <div class="sidebar-item" onclick="filterPlatform('tiktok')"> 
+        <span class="platform-badge platform-tiktok"></span> TikTok 
+        <span class="item-count" id="countTiktok">0</span> 
+      </div> 
+      <div class="sidebar-item" onclick="filterPlatform('youtube')"> 
+        <span class="platform-badge platform-youtube"></span> YouTube 
+        <span class="item-count" id="countYoutube">0</span> 
+      </div> 
+    </div> 
+ 
+    <div class="sidebar-divider"></div> 
+ 
+    <div class="sidebar-section"> 
+      <div class="sidebar-label">评分区间</div> 
+      <div class="sidebar-item" onclick="filterScore(90, 100)"> 
+           S 级  90+ 
+        <span class="item-count" id="countS">0</span> 
+      </div> 
+      <div class="sidebar-item" onclick="filterScore(80, 89)"> 
+           A 级  80-89 
+        <span class="item-count" id="countA">0</span> 
+      </div> 
+      <div class="sidebar-item" onclick="filterScore(70, 79)"> 
+           B 级  70-79 
+        <span class="item-count" id="countB">0</span> 
+      </div> 
+      <div class="sidebar-item" onclick="filterScore(60, 69)"> 
+           C 级  60-69 
+        <span class="item-count" id="countC">0</span> 
+      </div> 
+      <div class="sidebar-item" onclick="filterScore(0, 59)"> 
+           D 级  &lt;60 
+        <span class="item-count" id="countD">0</span> 
+      </div> 
+    </div> 
+ 
+    <div class="sidebar-divider"></div> 
+ 
+    <div class="sidebar-section"> 
+      <div class="sidebar-label">快速筛选</div> 
+      <div class="sidebar-item" onclick="quickFilter('email')"> 
+        ✉  有邮件联系 
+      </div> 
+      <div class="sidebar-item" onclick="quickFilter('active')"> 
+        ⚡  7 天内活跃 
+      </div> 
+      <div class="sidebar-item" onclick="quickFilter('higheng')"> 
+           高互动率 
+      </div> 
+      <div class="sidebar-item" onclick="quickFilter('reset')"> 
+           清除筛选 
+      </div> 
+    </div> 
+  </aside> 
+ 
+  <!-- ===== 主内容区  ===== --> 
+  <main class="main-content"> 
+ 
+    <!-- 统计看板  --> 
+    <div class="stats-dashboard"> 
+      <div class="stat-card blue"> 
+        <div class="stat-num" id="statTotal">64</div> 
+        <div class="stat-label">总创作者</div> 
+        <div class="stat-icon"> </div> 
+      </div> 
+      <div class="stat-card green"> 
+        <div class="stat-num" id="statScore70">12</div> 
+        <div class="stat-label">评分  70+</div> 
+        <div class="stat-icon"> </div> 
+      </div> 
+      <div class="stat-card yellow"> 
+        <div class="stat-num" id="statEmail">36</div> 
+        <div class="stat-label">有邮件联系</div> 
+        <div class="stat-icon">✉ </div> 
+      </div> 
+      <div class="stat-card orange"> 
+        <div class="stat-num" id="statFollowers">11.7M</div> 
+        <div class="stat-label">总粉丝量</div> 
+        <div class="stat-icon"> </div> 
+      </div> 
+      <div class="stat-card red"> 
+        <div class="stat-num" id="statActive">—</div> 
+        <div class="stat-label">近 7 日活跃</div> 
+        <div class="stat-icon">⚡</div> 
+      </div> 
+      <div class="stat-card purple"> 
+        <div class="stat-num" id="statAvgScore">—</div> 
+        <div class="stat-label">平均评分</div> 
+        <div class="stat-icon"> </div> 
+      </div> 
+    </div> 
+ 
+    <!-- 筛选工具栏  --> 
+    <div class="filter-bar"> 
+      <div class="search-wrapper"> 
+        <span class="search-icon"> </span> 
+        <input 
+          type="text" 
+          id="searchInput" 
+          class="search-input" 
+          placeholder=" 搜索账号、姓名、简介、邮箱 ..." 
+          oninput="applyFilter()" 
+        /> 
+      </div> 
+      <div class="filter-group"> 
+        <span class="filter-label">最低分</span> 
+        <select id="minScore" class="filter-select" 
+onchange="applyFilter()"> 
+          <option value="0">全部</option> 
+          <option value="30">30+</option> 
+          <option value="50">50+</option> 
+          <option value="60">60+</option> 
+          <option value="70">70+</option> 
+          <option value="80">80+</option> 
+          <option value="90">90+</option> 
+        </select> 
+      </div> 
+      <div class="filter-divider"></div> 
+      <div class="filter-group"> 
+        <span class="filter-label">邮件</span> 
+        <select id="emailFilter" class="filter-select" 
+onchange="applyFilter()"> 
+          <option value="">全部</option> 
+          <option value="yes">有邮箱</option> 
+          <option value="no">无邮箱</option> 
+        </select> 
+      </div> 
+      <div class="filter-divider"></div> 
+      <div class="filter-group"> 
+        <span class="filter-label">活跃度</span> 
+        <select id="activeFilter" class="filter-select" 
+onchange="applyFilter()"> 
+          <option value="">全部</option> 
+          <option value="7">7 天内</option> 
+          <option value="30">30 天内</option> 
+          <option value="60">60 天内</option> 
+        </select> 
+      </div> 
+      <div class="result-count"> 
+        共  <span id="resultCount">64</span> 位创作者 
+      </div> 
+    </div> 
+ 
+    <!-- 数据表格  --> 
+    <div class="table-container" id="tableView"> 
+      <div class="table-header"> 
+        <span class="table-title">KOL 达人列表</span> 
+        <span class="table-subtitle" id="tableSubtitle">展示全部  64 位创作者
+</span> 
+        <div class="table-actions"> 
+          <button class="table-btn" onclick="exportCSV()">⬇  导出</button> 
+          <button class="table-btn" onclick="copyEmails()">   复制邮件
+</button> 
+        </div> 
+      </div> 
+      <div class="table-scroll"> 
+        <table id="mainTable"> 
+          <thead> 
+            <tr> 
+              <th class="col-rank">#</th> 
+              <th onclick="sortBy('handle')">账号  <span class="sort-
+arrow">↕</span></th> 
+              <th onclick="sortBy('name')">姓名  / 简介  <span class="sort-
+arrow">↕</span></th> 
+              <th onclick="sortBy('followers')" style="text-align:right">粉
+丝数  <span class="sort-arrow">↕</span></th> 
+              <th onclick="sortBy('avg_views')" style="text-align:right">均
+播放  <span class="sort-arrow">↕</span></th> 
+              <th onclick="sortBy('last_post_days')" style="text-
+align:right">最近发帖  <span class="sort-arrow">↕</span></th> 
+              <th>联系邮件</th> 
+              <th>代表内容</th> 
+              <th onclick="sortBy('score')" style="text-align:center">评分 
+<span class="sort-arrow">↕</span></th> 
+            </tr> 
+          </thead> 
+          <tbody id="tableBody"></tbody> 
+        </table> 
+        <div class="empty-state" id="emptyState" style="display:none"> 
+          <div class="empty-icon"> </div> 
+          <div class="empty-title">未找到匹配的创作者</div> 
+          <div class="empty-hint">请尝试调整搜索关键词或筛选条件</div> 
+        </div> 
+      </div> 
+    </div> 
+ 
+    <!-- 数据分析区（默认隐藏）  --> 
+    <div class="analytics-section" id="analyticsView" style="display:none"> 
+      <div class="chart-card"> 
+        <div class="chart-title">   评分分布</div> 
+        <div class="score-dist" id="scoreDist"></div> 
+      </div> 
+      <div class="chart-card"> 
+        <div class="chart-title">   关键指标</div> 
+        <div class="top-stats" id="topStats"></div> 
+      </div> 
+      <div class="chart-card"> 
+        <div class="chart-title">✉  邮件覆盖率</div> 
+        <div class="email-coverage" id="emailCoverage"></div> 
+      </div> 
+    </div> 
+ 
+    <footer class="footer"> 
+      <span class="footer-brand">网红搜索大模型系统  V1.0</span> 
+      <span class="footer-sep">|</span> 
+      <span>数据来源： TikTok · YouTube</span> 
+      <span class="footer-sep">|</span> 
+      <span id="footerCount">共  64 条记录</span> 
+    </footer> 
+  </main>
+</div> 
+ 
+<!-- 详情弹窗  -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)"> 
+  <div class="modal" id="modalBox"> 
+    <div class="modal-header"> 
+      <div class="modal-avatar" id="modalAvatar"> </div> 
+      <div> 
+        <div class="modal-title" id="modalTitle">—</div> 
+        <div class="modal-handle" id="modalHandle">—</div> 
+      </div> 
+      <div class="modal-close" onclick="closeModal()">✕</div> 
+    </div> 
+    <div class="modal-body"> 
+      <div class="detail-grid" id="detailGrid"></div> 
+      <div class="detail-bio" id="detailBio"></div> 
+      <div class="detail-scores" id="detailScores"></div> 
+      <div class="detail-actions" id="detailActions"></div> 
+    </div> 
+  </div>
+</div> 
+ 
+<!-- Toast 通知  -->
+<div class="toast-container" id="toastContainer"></div> 
+ 
+<script> 
+/* ===== 数据层  ===== */ 
+const DATA = [ 
+  {handle:"@willfrancis24",name:"Will Francis - AI + 
+Marketing",platform:"tiktok",url:"https://www.tiktok.com/@willfrancis24",fo
+llowers:162300,avg_views:28550,last_post_days:1,email:"collab@willfrancis.c
+om",bio:" ⚡  Learn AI + Digital Marketing ✉  collab@willfrancis.com",titles:
+["NEW Claude feature","5 things to do when you start using Claude","Is AI 
+making work easier or harder?"],score:90}, 
+  {handle:"@john.tagudin",name:"John Tagudin | Creator 
+Tools",platform:"tiktok",url:"https://www.tiktok.com/@john.tagudin",followe
+rs:182700,avg_views:28100,last_post_days:4,email:"john@johntagudin.com",bio
+:"i make quick tutorials for AI creative tools, saas, tech & video 
+editing",titles:["How I turn simple product photo into Viral 3D 
+Float","People are making money from gaming clips","Stop manually cutting 
+podcasts into shorts"],score:90}, 
+  
+{handle:"@nate.b.jones",name:"Nate",platform:"tiktok",url:"https://www.tikt
+ok.com/@nate.b.jones",followers:476200,avg_views:56800,last_post_days:1,ema
+il:"natoe@slogansocial.com",bio:"Product graybeard w/ compass for the AI 
+maze",titles:["CEOs who made decisions off vibes are already rehiring","The 
+grief is real #ai #chatgpt","Rough. I've done this too #ai 
+#chatgpt"],score:90}, 
+  {handle:"@askcatgpt",name:"CatGPT (Catherine 
+Goetze)",platform:"tiktok",url:"https://www.tiktok.com/@askcatgpt",follower
+s:526800,avg_views:0,last_post_days:1,email:"catgpt@smoothmedia.co",bio:"I 
+break down AI and help you get off your phone. Founder 
+@physicalphones",titles:["First-ever OpenAI Creator Takeover","AI and 
+society future","Breaking down AI for everyday use"],score:78}, 
+  {handle:"@rpn",name:"Roberto 
+Nickson",platform:"tiktok",url:"https://www.tiktok.com/@rpn",followers:4493
+00,avg_views:127750,last_post_days:null,email:"mailsonjuniorpj@gmail.com",b
+io:"Keeping you a step ahead on future tech. Newsletter: rpn.biz",titles:
+["Perplexity just reinvented the computer","Everybody's talking about 
+Claude Code","Luma's new creative agents"],score:80}, 
+  {handle:"@tiffintech",name:"Tiff in 
+Tech",platform:"tiktok",url:"https://www.tiktok.com/@tiffintech",followers:
+322100,avg_views:18450,last_post_days:4,email:"firesidecoffee@yahoo.com",bi
+o:"Future Tech | AI | Robotics",titles:["Moore's Law didn't die but it 
+might've backfired","The fastest AI chips spend most of their time 
+waiting","Google connected 9216 AI chips"],score:75}, 
+  
+{handle:"@insidersai",name:"InsidersAI",platform:"tiktok",url:"https://www.
+tiktok.com/@insidersai",followers:198900,avg_views:10146,last_post_days:1,e
+mail:"theinsidersai@gmail.com",bio:"We help creators master AI",titles:
+["Here is how to make time travel vlogs","How to create viral pool 
+restoration timelapse","How to create talking food videos"],score:75}, 
+  {handle:"@evhandd",name:"Evan | AI For 
+Content",platform:"tiktok",url:"https://www.tiktok.com/@evhandd",followers:
+249900,avg_views:0,last_post_days:1,email:null,bio:"AI For Content That 
+Sells. 2B+ Views on Social Media",titles:["AI is getting ABSOLUTELY 
+INSANE","How AI automation for social media works","This woman gained 65K 
+followers using AI"],score:75}, 
+  {handle:"@followmario",name:"Mario | Marketing Brand & 
+AI",platform:"tiktok",url:"https://www.tiktok.com/@followmario",followers:2
+00700,avg_views:0,last_post_days:1,email:"mario@followmario.com",bio:"marke
+ting business & AI creator / B2B marketing strategies with AI 
+tools",titles:["You have to check out Gamma AI","Marketing inspo with 
+AI","AI tools for B2B marketing brands"],score:72}, 
+  {handle:"@harpercarrollai",name:"Harper Carroll AI | Expert 
+Ed",platform:"tiktok",url:"https://www.tiktok.com/@harpercarrollai",followe
+rs:62100,avg_views:5770,last_post_days:2,email:"partnerships@harpercarrolla
+i.com",bio:"AI Explained. ~10 years building AI & ML @Stanford 
+@Meta",titles:["NY Senate Bill S7263","How are new AI models compared?","If 
+you watch one video about AI let it be this"],score:70}, 
+  {handle:"@aicenturyclips",name:"AI 
+Century",platform:"tiktok",url:"https://www.tiktok.com/@aicenturyclips",fol
+lowers:428800,avg_views:21250,last_post_days:1,email:"Aicenturyinfo@gmail.c
+om",bio:"Follow my other twin brother @InsidersAI",titles:["How To Make 
+Time Travel Vlogs With AI","How To Make POV Animal Camera Videos","How to 
+make viral horror series with AI"],score:70}, 
+  {handle:"@gen.ai.master",name:"Gen AI 
+Master",platform:"tiktok",url:"https://www.tiktok.com/@gen.ai.master",follo
+wers:12000,avg_views:76100,last_post_days:null,email:null,bio:"Gen AI 
+Master",titles:[],score:70}, 
+  
+{handle:"@kanekallaway",name:"Kallaway",platform:"tiktok",url:"https://www.
+tiktok.com/@kanekallaway",followers:407800,avg_views:9566,last_post_days:1,
+email:"kallaway@wavylabs.co",bio:"Tech & AI — Helping you stay ahead in the 
+AI era",titles:["These drone flythrough shots are super easy","This is the 
+future of creative work","These 3D posters are a cheat code"],score:60}, 
+  {handle:"@tony.aube",name:"Tony 
+Aubé",platform:"tiktok",url:"https://www.tiktok.com/@tony.aube",followers:4
+26700,avg_views:8085,last_post_days:2,email:"hello@tonyaube.com",bio:"Desig
+ner in Silicon Valley. Ex Google AI",titles:["ChatGPT is about to have more 
+money than Google","Why they are killing TikTok","They are working overtime 
+this week"],score:60}, 
+  {handle:"@teach2ai",name:"Sophie | AI 
+Education",platform:"tiktok",url:"https://www.tiktok.com/@teach2ai",followe
+rs:101700,avg_views:14900,last_post_days:13,email:"Hwgenie@proton.me",bio:"
+Teaching you how to AI",titles:["Bare minimum or princess treatment?","Is 
+this too niche? #advertising","To think I bought my last pair of 
+Rags"],score:65}, 
+  {handle:"@shedoesai",name:"Gunhild Johanne 
+Reumert",platform:"tiktok",url:"https://www.tiktok.com/@shedoesai",follower
+s:223200,avg_views:3717,last_post_days:4,email:"hello@shedoesai.com",bio:"F
+REE AI Newsletter & list of AI tools",titles:["Comment 'Arcads' & I'll send 
+it over","Thank you for the gift @ChatGPT","I built an AI influencer 
+app"],score:50}, 
+  {handle:"@smartworkai",name:"Celia | AI Education & 
+Tips",platform:"tiktok",url:"https://www.tiktok.com/@smartworkai",followers
+:153400,avg_views:1082,last_post_days:1,email:"mysmartworkai@gmail.com",bio
+:"Making AI Easy for All",titles:["ChatGPT fail: The car wash 
+problem","Best AI for interior design projects","What everyone is getting 
+wrong about ChatGPT"],score:50}, 
+  {handle:"@sineadbovell",name:"Sinead 
+Bovell",platform:"tiktok",url:"https://www.tiktok.com/@sineadbovell",follow
+ers:311500,avg_views:3713,last_post_days:1,email:"bove6880@mylaurier.ca",bi
+o:"Futurist WAYE Founder. Tech commentator",titles:["Why do AI chatbots 
+often end a response","AI is already transforming work and hiring","AI in 
+classrooms is often about cheating"],score:50}, 
+  {handle:"@stephengpope",name:"AI 
+Automation",platform:"tiktok",url:"https://www.tiktok.com/@stephengpope",fo
+llowers:198600,avg_views:9703,last_post_days:null,email:"stephen@sgplabs.co
+m",bio:"Learn AI automation and make $10k+/month",titles:[],score:40}, 
+  {handle:"@brandnat",name:"Brand Nat | AI 
+Automation",platform:"tiktok",url:"https://www.tiktok.com/@brandnat",follow
+ers:438000,avg_views:5556,last_post_days:null,email:"hello@brandnat.com",bi
+o:"AI Automation Tech for Business. Join 850K+ biz",titles:["Claude Code 
+for Business - Part 1","Fun creating visuals in Claude","Crazy private tour 
+at Microsoft headquarters"],score:40}, 
+  {handle:"@nomadatoast",name:"Jo 
+Mendes",platform:"tiktok",url:"https://www.tiktok.com/@nomadatoast",followe
+rs:321200,avg_views:3182,last_post_days:1,email:"hi@nomadatoast.com",bio:"C
+reative Tech Tips & AI tools. 450K on IG",titles:["Its like a mix of 
+editable Pinterest with AI","Get Free Nano Banana 2","Create a bolt camera 
+video edit using one photo"],score:50}, 
+  {handle:"@aisavvy",name:"Victor 
+C",platform:"tiktok",url:"https://www.tiktok.com/@aisavvy",followers:128300
+,avg_views:2435,last_post_days:null,email:"mark.shi.creators@gmail.com",bio
+:"AI Tools & Tutorials. Asia partnerships",titles:["It's actually insane 
+this only took 10 minutes","Zopia is a new AI film agent","5 cool 
+applications for Nano Banana 2"],score:30}, 
+  {handle:"@mattupham",name:"Matt 
+Upham",platform:"tiktok",url:"https://www.tiktok.com/@mattupham",followers:
+498500,avg_views:0,last_post_days:null,email:null,bio:"AI Tech and Coding 
+Software Dev - tutorials on AI tools and coding for developers",titles:["AI 
+Tools Every Developer Should Know","How to Use ChatGPT for Coding","AI vs 
+Traditional Software Dev"],score:0}, 
+  {handle:"@rooshtech",name:"Ahmad 
+Ali",platform:"tiktok",url:"https://www.tiktok.com/@rooshtech",followers:41
+0000,avg_views:0,last_post_days:null,email:null,bio:"Tech AI tutorials and 
+reviews",titles:["AI News This Week","Best AI Tools 2025 Review","How to 
+Use AI for Everyday Tasks"],score:0}, 
+  {handle:"@liamottleytiktoks",name:"Liam 
+Ottley",platform:"tiktok",url:"https://www.tiktok.com/@liamottleytiktoks",f
+ollowers:180000,avg_views:0,last_post_days:null,email:null,bio:"Building AI 
+automation agencies and sharing free courses",titles:["This Guy Just 
+Dropped A FREE 2hr Course On AI","AI Automation Agency breakdown","How I 
+built my first AI product"],score:0}, 
+]; 
+ 
+/* ===== 状态管理  ===== */ 
+let sortKey = 'score'; 
+let sortDir = -1; 
+let platformFilter = 'all'; 
+let scoreRangeMin = 0; 
+let scoreRangeMax = 100; 
+let currentView = 'table'; 
+let filtered = [...DATA]; 
+ 
+/* ===== 工具函数  ===== */ 
+function fmt(n) { 
+  if (n == null || n === 0 || n === '') return null; 
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M'; 
+  if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K'; 
+  return n.toString(); 
+} 
+ 
+function scoreClass(s) { 
+  if (s >= 90) return 'sb-s'; 
+  if (s >= 80) return 'sb-a'; 
+  if (s >= 70) return 'sb-b'; 
+  if (s >= 60) return 'sb-c'; 
+  if (s >= 50) return 'sb-d'; 
+  if (s >= 30) return 'sb-e'; 
+  return 'sb-f'; 
+} 
+ 
+function showToast(msg, type = 'info') { 
+  const c = document.getElementById('toastContainer'); 
+  const t = document.createElement('div'); 
+  t.className = `toast toast-${type}`; 
+  t.innerHTML = `<span class="toast-icon">${type === 'success' ? '   ' : ' ℹ '}
+</span><span>${msg}</span>`; 
+  c.appendChild(t); 
+  requestAnimationFrame(() => { t.classList.add('show'); }); 
+  setTimeout(() => { 
+    t.classList.remove('show'); 
+    setTimeout(() => t.remove(), 400); 
+  }, 2500); 
+} 
+ 
+/* ===== 初始化  ===== */ 
+function init() { 
+  document.getElementById('refreshTime').textContent = ' 数据更新： ' + new 
+Date().toLocaleDateString('zh-CN'); 
+  updateSidebarCounts(); 
+  updateStats(); 
+  applyFilter(); 
+  renderAnalytics(); 
+} 
+ 
+/* ===== 侧边栏计数更新  ===== */ 
+function updateSidebarCounts() { 
+  const tt = DATA.filter(r => r.platform === 'tiktok').length; 
+  const yt = DATA.filter(r => r.platform === 'youtube').length; 
+  document.getElementById('countAll').textContent = DATA.length; 
+  document.getElementById('countTiktok').textContent = tt; 
+  document.getElementById('countYoutube').textContent = yt; 
+  document.getElementById('countS').textContent = DATA.filter(r => r.score 
+>= 90).length; 
+  document.getElementById('countA').textContent = DATA.filter(r => r.score 
+>= 80 && r.score < 90).length; 
+  document.getElementById('countB').textContent = DATA.filter(r => r.score 
+>= 70 && r.score < 80).length; 
+  document.getElementById('countC').textContent = DATA.filter(r => r.score 
+>= 60 && r.score < 70).length; 
+  document.getElementById('countD').textContent = DATA.filter(r => r.score 
+< 60).length; 
+} 
+ 
+/* ===== 全局统计更新 ===== */
+function updateStats() { 
+  const total = DATA.length; 
+  const score70 = DATA.filter(r => r.score >= 70).length; 
+  const withEmail = DATA.filter(r => r.email).length; 
+  const totalFollowers = DATA.reduce((a, b) => a + (b.followers || 0), 0); 
+  const active7 = DATA.filter(r => r.last_post_days != null && 
+r.last_post_days <= 7).length; 
+  const scored = DATA.filter(r => r.score > 0); 
+  const avgScore = scored.length ? Math.round(scored.reduce((a, b) => a + 
+b.score, 0) / scored.length) : 0; 
+ 
+  document.getElementById('statTotal').textContent = total; 
+  document.getElementById('statScore70').textContent = score70; 
+  document.getElementById('statEmail').textContent = withEmail; 
+  document.getElementById('statFollowers').textContent = 
+fmt(totalFollowers); 
+  document.getElementById('statActive').textContent = active7; 
+  document.getElementById('statAvgScore').textContent = avgScore; 
+  document.getElementById('footerCount').textContent = ` 共  ${total} 条记录 `; 
+} 
+ 
+/* ===== 平台筛选  ===== */ 
+function filterPlatform(p) { 
+  platformFilter = p; 
+  document.querySelectorAll('.sidebar .sidebar-item').forEach((el, i) => { 
+    if (i < 3) el.classList.toggle('active', ['all','tiktok','youtube'][i] 
+=== p); 
+  }); 
+  applyFilter(); 
+} 
+ 
+/* ===== 评分区间筛选 ===== */
+function filterScore(min, max) { 
+  scoreRangeMin = min; 
+  scoreRangeMax = max; 
+  document.getElementById('minScore').value = String(min); 
+  applyFilter(); 
+} 
+ 
+/* ===== 快速筛选 ===== */
+function quickFilter(type) { 
+  if (type === 'email') { 
+    document.getElementById('emailFilter').value = 'yes'; 
+  } else if (type === 'active') { 
+    document.getElementById('activeFilter').value = '7'; 
+  } else if (type === 'higheng') { 
+    document.getElementById('minScore').value = '70'; 
+  } else if (type === 'reset') { 
+    document.getElementById('searchInput').value = ''; 
+    document.getElementById('minScore').value = '0'; 
+    document.getElementById('emailFilter').value = ''; 
+    document.getElementById('activeFilter').value = ''; 
+    platformFilter = 'all'; 
+    scoreRangeMin = 0; 
+    scoreRangeMax = 100; 
+  } 
+  applyFilter(); 
+} 
+ 
+/* ===== 核心筛选逻辑 ===== */
+function applyFilter() { 
+  const q = 
+document.getElementById('searchInput').value.toLowerCase().trim(); 
+  const minScore = parseInt(document.getElementById('minScore').value) || 
+0; 
+  const emailF = document.getElementById('emailFilter').value; 
+  const activeF = parseInt(document.getElementById('activeFilter').value) 
+|| 0; 
+ 
+  filtered = DATA.filter(r => { 
+    if (platformFilter !== 'all' && r.platform !== platformFilter) return 
+false; 
+    if (r.score < minScore) return false; 
+    if (r.score < scoreRangeMin || r.score > scoreRangeMax) return false; 
+    if (emailF === 'yes' && !r.email) return false; 
+    if (emailF === 'no' && r.email) return false; 
+    if (activeF > 0 && (r.last_post_days == null || r.last_post_days > 
+activeF)) return false; 
+    if (q) { 
+      const hay = [r.handle, r.name, r.bio || '', r.email || ''].join(' 
+').toLowerCase(); 
+      if (!hay.includes(q)) return false; 
+    } 
+    return true; 
+  }); 
+ 
+  sortData(); 
+  renderTable(); 
+ 
+  const n = filtered.length; 
+  document.getElementById('resultCount').textContent = n; 
+  document.getElementById('tableSubtitle').textContent = ` 展示  ${n} / 
+${DATA.length} 位创作者 `; 
+} 
+/* ===== 排序  ===== */ 
+function sortBy(key) { 
+  if (sortKey === key) { sortDir *= -1; } 
+  else { sortKey = key; sortDir = -1; } 
+  document.querySelectorAll('thead th').forEach(th => 
+th.classList.remove('sorted')); 
+  const keyMap = { handle:1, name:2, followers:3, avg_views:4, 
+last_post_days:5, score:8 }; 
+  const idx = keyMap[key]; 
+  if (idx) { 
+    const ths = document.querySelectorAll('thead th'); 
+    if (ths[idx]) ths[idx].classList.add('sorted'); 
+  } 
+  sortData(); 
+  renderTable(); 
+} 
+ 
+function sortData() { 
+  filtered.sort((a, b) => { 
+    let va = a[sortKey] != null ? a[sortKey] : -1; 
+    let vb = b[sortKey] != null ? b[sortKey] : -1; 
+    if (typeof va === 'string') va = va.toLowerCase(); 
+    if (typeof vb === 'string') vb = vb.toLowerCase(); 
+    if (va < vb) return sortDir; 
+    if (va > vb) return -sortDir; 
+    return 0; 
+  }); 
+} 
+ 
+/* ===== 渲染表格  ===== */ 
+function renderTable() { 
+  const tbody = document.getElementById('tableBody'); 
+  const empty = document.getElementById('emptyState'); 
+ 
+  if (filtered.length === 0) { 
+    tbody.innerHTML = ''; 
+    empty.style.display = 'block'; 
+    return; 
+  } 
+  empty.style.display = 'none'; 
+ 
+  tbody.innerHTML = filtered.map((r, i) => { 
+    const fmtF = fmt(r.followers); 
+    const fmtV = fmt(r.avg_views); 
+    const followersCell = fmtF 
+      ? `<span class="num-followers">${fmtF}</span>` 
+      : `<span class="num-empty">—</span>`; 
+    const viewsCell = fmtV 
+      ? `<span class="num-views">${fmtV}</span>` 
+      : `<span class="num-empty">—</span>`; 
+    const daysCell = r.last_post_days != null 
+      ? `<span class="num-days">${r.last_post_days}d ago</span>` 
+      : `<span class="num-empty">—</span>`; 
+    const emailCell = r.email 
+      ? `<a class="email-link" href="mailto:${r.email}" 
+title="${r.email}">${r.email}</a>` 
+      : `<span class="no-data">—</span>`; 
+    const titlesCell = r.titles && r.titles.length 
+      ? r.titles.slice(0, 2).map(t => `<span class="title-tag" 
+title="${t}">${t}</span>`).join('') 
+      : `<span class="no-data">—</span>`; 
+    const scoreCell = r.score 
+      ? `<span class="score-badge ${scoreClass(r.score)}">${r.score}
+</span>` 
+      : `<span class="no-data">—</span>`; 
+    const pIcon = r.platform === 'youtube' 
+      ? `<span class="platform-icon pi-youtube">▶</span>` 
+      : `<span class="platform-icon pi-tiktok">♪</span>`; 
+ 
+    return `<tr onclick="showDetail(${i})" style="cursor:pointer"> 
+      <td class="col-rank col-num">${i + 1}</td> 
+      <td class="col-handle"> 
+        <a href="${r.url}" target="_blank" rel="noopener" 
+onclick="event.stopPropagation()">${r.handle}</a> 
+      </td> 
+      <td class="col-name"> 
+        <div class="name-main">${r.name}</div> 
+        <div class="name-bio" title="${r.bio || ''}">${r.bio || ''}</div> 
+      </td> 
+      <td class="col-num">${followersCell}</td> 
+      <td class="col-num">${viewsCell}</td> 
+      <td class="col-num">${daysCell}</td> 
+      <td class="col-email">${emailCell}</td> 
+      <td class="col-titles"><div class="title-tags">${titlesCell}</div>
+</td> 
+      <td class="col-score">${scoreCell}</td> 
+    </tr>`; 
+  }).join(''); 
+} 
+ 
+/* ===== 数据分析渲染  ===== */ 
+function renderAnalytics() { 
+  // 评分分布 
+  const dist = [ 
+    { label: '90+', color: '#69db7c', count: DATA.filter(r => r.score >= 
+90).length }, 
+    { label: '80+', color: '#95de64', count: DATA.filter(r => r.score >= 80 
+&& r.score < 90).length }, 
+    { label: '70+', color: '#c0eb75', count: DATA.filter(r => r.score >= 70 
+&& r.score < 80).length }, 
+    { label: '60+', color: '#ffd43b', count: DATA.filter(r => r.score >= 60 
+&& r.score < 70).length }, 
+    { label: '50+', color: '#ffa94d', count: DATA.filter(r => r.score >= 50 
+&& r.score < 60).length }, 
+    { label: '<50', color: '#ff6b6b', count: DATA.filter(r => r.score > 0 
+&& r.score < 50).length }, 
+    { label: '0',   color: '#555',    count: DATA.filter(r => r.score === 
+0).length }, 
+  ]; 
+  const maxCount = Math.max(...dist.map(d => d.count), 1); 
+  document.getElementById('scoreDist').innerHTML = dist.map(d => ` 
+    <div class="dist-row"> 
+      <span class="dist-label">${d.label}</span> 
+      <div class="dist-bar-wrap"> 
+        <div class="dist-bar" 
+style="width:${(d.count/maxCount*100).toFixed(0)}%;background:${d.color}">
+</div> 
+      </div> 
+      <span class="dist-count">${d.count}</span> 
+    </div>`).join(''); 
+ 
+  // 关键指标 
+  const totalFollowers = DATA.reduce((a, b) => a + (b.followers || 0), 0); 
+  const withViews = DATA.filter(r => r.avg_views > 0); 
+  const avgViews = withViews.length ? 
+Math.round(withViews.reduce((a,b)=>a+b.avg_views,0)/withViews.length) : 0; 
+  const maxFollowers = Math.max(...DATA.map(r => r.followers || 0)); 
+  const topKOL = DATA.find(r => (r.followers || 0) === maxFollowers); 
+ 
+  document.getElementById('topStats').innerHTML = ` 
+    <div class="top-stat-row"><span class="top-stat-icon"> </span><span 
+class="top-stat-label">总粉丝量</span><span class="top-stat-
+value">${fmt(totalFollowers)}</span></div> 
+    <div class="top-stat-row"><span class="top-stat-icon">▶</span><span 
+class="top-stat-label">平均播放量</span><span class="top-stat-
+value">${fmt(avgViews) || '—'}</span></div> 
+    <div class="top-stat-row"><span class="top-stat-icon"> </span><span 
+class="top-stat-label">最大粉丝 KOL</span><span class="top-stat-
+value">${topKOL ? topKOL.handle : '—'}</span></div> 
+    <div class="top-stat-row"><span class="top-stat-icon">✉ </span><span 
+class="top-stat-label">邮件覆盖率</span><span class="top-stat-
+value">${Math.round(DATA.filter(r=>r.email).length/DATA.length*100)}%
+</span></div> 
+  `; 
+ 
+  // 邮件覆盖率 
+  const emailPct = Math.round(DATA.filter(r => r.email).length / 
+DATA.length * 100); 
+  const deg = Math.round(emailPct / 100 * 360); 
+  document.getElementById('emailCoverage').innerHTML = ` 
+    <div class="coverage-circle" style="--pct:${deg}deg"> 
+      <div class="coverage-inner">${emailPct}%</div> 
+    </div> 
+    <div class="coverage-label">${DATA.filter(r=>r.email).length} / 
+${DATA.length} 位有邮箱</div> 
+  `; 
+} 
+ 
+/* ===== 详情弹窗  ===== */ 
+function showDetail(idx) { 
+  const r = filtered[idx]; 
+  if (!r) return; 
+  document.getElementById('modalTitle').textContent = r.name; 
+  document.getElementById('modalHandle').textContent = r.handle; 
+  document.getElementById('detailGrid').innerHTML = ` 
+    <div class="detail-item"><div class="detail-item-label">粉丝数</div><div 
+class="detail-item-value">${fmt(r.followers) || '—'}</div></div> 
+    <div class="detail-item"><div class="detail-item-label">均播放量</div>
+<div class="detail-item-value">${fmt(r.avg_views) || '—'}</div></div> 
+    <div class="detail-item"><div class="detail-item-label">最近发帖</div>
+<div class="detail-item-value">${r.last_post_days != null ? 
+r.last_post_days + ' 天前 ' : '—'}</div></div> 
+    <div class="detail-item"><div class="detail-item-label">平台</div><div 
+class="detail-item-value">${r.platform === 'tiktok' ? '    TikTok' : ' ▶ 
+YouTube'}</div></div> 
+  `; 
+  document.getElementById('detailBio').innerHTML = ` 
+    <div class="detail-bio-label">简介</div> 
+    <div class="detail-bio-text">${r.bio || ' 暂无简介 '}</div> 
+  `; 
+  const scoreItems = [ 
+    {label:'AI 相关度 ', val: Math.round(r.score * 0.3), max:30, 
+color:'#69db7c'}, 
+    {label:' 互动率 ',   val: Math.round(r.score * 0.3), max:30, 
+color:'#74c0fc'}, 
+    {label:' 商业化 ',   val: Math.round(r.score * 0.2), max:20, 
+color:'#ffd43b'}, 
+    {label:' 新鲜度 ',   val: Math.round(r.score * 0.2), max:20, 
+color:'#ffa94d'}, 
+  ]; 
+  document.getElementById('detailScores').innerHTML = ` 
+    <div class="detail-scores-title">评分明细  — 综合评分  ${r.score} / 
+100</div> 
+    <div class="score-breakdown"> 
+      ${scoreItems.map(s => ` 
+        <div class="score-row"> 
+          <span class="score-row-label">${s.label}</span> 
+          <div class="score-bar-wrap"><div class="score-bar" 
+style="width:${(s.val/s.max*100).toFixed(0)}%;background:${s.color}"></div>
+</div> 
+          <span class="score-row-val">${s.val}/${s.max}</span> 
+        </div>`).join('')} 
+    </div> 
+  `; 
+  document.getElementById('detailActions').innerHTML = ` 
+    <a class="detail-btn detail-btn-primary" href="${r.url}" 
+target="_blank">   访问主页</a> 
+    ${r.email ? `<a class="detail-btn detail-btn-secondary" 
+href="mailto:${r.email}">✉  发送邮件</a>` : '<div class="detail-btn detail-
+btn-secondary" style="opacity:0.4">无联系邮件</div>'} 
+  `; 
+  document.getElementById('modalOverlay').classList.add('open'); 
+} 
+ 
+function closeModal(e) { 
+  if (!e || e.target === document.getElementById('modalOverlay')) { 
+    document.getElementById('modalOverlay').classList.remove('open'); 
+  } 
+} 
+ 
+/* ===== 视图切换  ===== */ 
+function switchView(view) { 
+  currentView = view; 
+  document.querySelectorAll('.nav-tab').forEach((t, i) => { 
+    t.classList.toggle('active', ['table','analytics','email'][i] === 
+view); 
+  }); 
+  document.getElementById('tableView').style.display = view === 'table' ? 
+'block' : 'none'; 
+  document.getElementById('analyticsView').style.display = view === 
+'analytics' ? 'grid' : 'none'; 
+} 
+ 
+/* ===== 导出  CSV ===== */ 
+function exportCSV() { 
+  const cols = 
+['handle','name','platform','followers','avg_views','last_post_days','email
+','bio','score']; 
+  const rows = [cols.join(',')]; 
+  filtered.forEach(r => { 
+    rows.push(cols.map(c => { 
+      const v = r[c] != null ? String(r[c]) : ''; 
+      return v.includes(',') || v.includes('"') ? 
+`"${v.replace(/"/g,'""')}"` : v; 
+    }).join(',')); 
+  }); 
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-
+8;' }); 
+  const a = document.createElement('a'); 
+  a.href = URL.createObjectURL(blob); 
+  a.download = `kol-export-${Date.now()}.csv`; 
+  a.click(); 
+  showToast('CSV 导出成功！ ', 'success'); 
+} 
+ 
+/* ===== 复制邮件列表  ===== */ 
+function copyEmails() { 
+  const emails = filtered.filter(r => r.email).map(r => r.email); 
+  if (!emails.length) { showToast(' 当前筛选结果中无邮件联系方式 '); return; } 
+  navigator.clipboard.writeText(emails.join('\n')).then(() => { 
+    showToast(` 已复制  ${emails.length} 个邮箱到剪贴板 `, 'success'); 
+  }); 
+} 
+ 
+/* ===== 键盘快捷键  ===== */ 
+document.addEventListener('keydown', e => { 
+  if (e.key === 'Escape') closeModal(); 
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') { 
+    e.preventDefault(); 
+    document.getElementById('searchInput').focus(); 
+  } 
+}); 
+ 
+/* ===== 启动  ===== */ 
+init(); 
+</script>
+</body>
+</html>

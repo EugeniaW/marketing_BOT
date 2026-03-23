@@ -1,0 +1,9 @@
+.env
+data/influencers.csv
+data/iter_state.json
+data/
+__pycache__/
+*.pyc
+.DS_Store
+venv/
+.venv/
