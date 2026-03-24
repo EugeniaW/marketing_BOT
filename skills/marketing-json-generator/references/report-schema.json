@@ -1,0 +1,83 @@
+{
+  "title": "",
+  "subtitle": "",
+  "meta": {
+    "date": "",
+    "platform": "",
+    "sources": "",
+    "version": "",
+    "agent_name": "",
+    "report_type": ""
+  },
+  "executive_summary": {
+    "summary": "",
+    "opportunity": "",
+    "risk": "",
+    "action": ""
+  },
+  "market_overview": {
+    "metrics": [
+      {"name": "", "value": "", "desc": ""},
+      {"name": "", "value": "", "desc": ""},
+      {"name": "", "value": "", "desc": ""},
+      {"name": "", "value": "", "desc": ""}
+    ],
+    "trend_summary": "",
+    "marketing_implications": ["", "", ""]
+  },
+  "personas": [
+    {"name": "", "profile": "", "pain": "", "content_preference": "", "platform_preference": "", "trigger_scene": "", "strategy": ""},
+    {"name": "", "profile": "", "pain": "", "content_preference": "", "platform_preference": "", "trigger_scene": "", "strategy": ""},
+    {"name": "", "profile": "", "pain": "", "content_preference": "", "platform_preference": "", "trigger_scene": "", "strategy": ""}
+  ],
+  "content_opportunities": {
+    "themes": [
+      {"theme": "", "need": "", "platform": "", "format": "", "priority": "high"},
+      {"theme": "", "need": "", "platform": "", "format": "", "priority": "medium"},
+      {"theme": "", "need": "", "platform": "", "format": "", "priority": "high"}
+    ],
+    "viral_patterns": {
+      "high_click_title": "",
+      "high_save_structure": "",
+      "high_conversion_structure": ""
+    },
+    "blue_ocean_angles": ["", "", ""]
+  },
+  "competitor_marketing": [
+    {"brand": "", "platform": "", "strategy": "", "effective_move": "", "avoid_copying": ""},
+    {"brand": "", "platform": "", "strategy": "", "effective_move": "", "avoid_copying": ""},
+    {"brand": "", "platform": "", "strategy": "", "effective_move": "", "avoid_copying": ""}
+  ],
+  "competitor_conclusion": "",
+  "creator_strategy": {
+    "rows": [
+      {"type": "", "size": "", "goal": "", "cooperation": "", "budget": "", "priority": "medium"},
+      {"type": "", "size": "", "goal": "", "cooperation": "", "budget": "", "priority": "high"},
+      {"type": "", "size": "", "goal": "", "cooperation": "", "budget": "", "priority": "high"}
+    ],
+    "suggestions": ["", "", ""]
+  },
+  "priority_matrix": [
+    {"action": "", "impact": "", "difficulty": "", "budget": "", "priority": "P1", "note": ""},
+    {"action": "", "impact": "", "difficulty": "", "budget": "", "priority": "P1", "note": ""},
+    {"action": "", "impact": "", "difficulty": "", "budget": "", "priority": "P2", "note": ""},
+    {"action": "", "impact": "", "difficulty": "", "budget": "", "priority": "P3", "note": ""}
+  ],
+  "execution_plan": {
+    "day_1_3": ["", "", ""],
+    "day_4_7": ["", "", ""],
+    "ongoing": ["", "", ""]
+  },
+  "kpis": [
+    {"name": "", "definition": "", "target": "", "cycle": "", "adjustment": ""},
+    {"name": "", "definition": "", "target": "", "cycle": "", "adjustment": ""},
+    {"name": "", "definition": "", "target": "", "cycle": "", "adjustment": ""}
+  ],
+  "final_conclusion": {
+    "top_1": "",
+    "top_2": "",
+    "top_3": "",
+    "avoid_1": "",
+    "avoid_2": ""
+  }
+}
