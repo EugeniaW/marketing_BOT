@@ -1,0 +1,53 @@
+{
+  "content_columns": [
+    {
+      "column_name": "栏目名（可作为固定IP）",
+      "user_scene": "用户在什么场景消费此内容",
+      "title_template": "可复制标题模板，含[变量]",
+      "content_structure": "步骤1 → 步骤2 → 步骤3（≤5步）",
+      "best_platform": "最适合平台（说明原因）",
+      "creator_type": "KOC/KOL/品牌官号",
+      "success_signal": "什么数据信号代表走对了",
+      "avoid": "不适合的表达方式"
+    }
+  ],
+  "creator_strategy": {
+    "rows": [
+      {
+        "type": "达人类型",
+        "size": "粉丝量级",
+        "goal": "适合目标",
+        "cooperation": "合作方式",
+        "budget": "预算区间",
+        "priority": "high/medium/low"
+      }
+    ],
+    "suggestions": ["建议1", "建议2", "建议3"]
+  },
+  "priority_matrix": [
+    {
+      "action": "策略动作（≤15字）",
+      "impact": "预期效果（≤20字）",
+      "difficulty": "低/中/高",
+      "budget": "预算区间",
+      "priority": "P1/P2/P3",
+      "evidence_link": "追溯到哪条证据或洞察",
+      "why_now": "为什么现在做（≤20字）",
+      "note": "备注"
+    }
+  ],
+  "execution_plan": {
+    "day_1_3": ["具体产出物1", "具体产出物2", "具体产出物3"],
+    "day_4_7": ["具体产出物1", "具体产出物2", "具体产出物3"],
+    "ongoing": ["每周动作", "每两周动作", "每月动作"]
+  },
+  "kpis": [
+    {
+      "name": "指标名",
+      "definition": "定义（≤25字）",
+      "target": "目标值（分阶段）",
+      "cycle": "观察周期",
+      "adjustment": "不达标时的调整动作（≤30字）"
+    }
+  ]
+}

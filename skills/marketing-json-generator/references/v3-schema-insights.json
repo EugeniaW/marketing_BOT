@@ -1,0 +1,38 @@
+{
+  "personas": [
+    {
+      "name": "角色名 · 标签",
+      "profile": "年龄/城市/身份（精准，≤20字）",
+      "surface_need": "他说自己想要什么（≤20字）",
+      "real_anxiety": "他没说出口的真实担忧（≤25字）",
+      "decision_trigger": "什么让他从看转为买（≤25字）",
+      "conversion_friction": "什么阻止他买（≤25字）",
+      "content_hook": "最容易被什么内容打动（≤25字）",
+      "action_window": "最容易在什么节点行动（≤20字）",
+      "contrarian_insight": "1条反共识洞察，必须能改变策略（≤40字）"
+    }
+  ],
+  "mindshare_map": [
+    {
+      "direction": "心智占位方向（如：高端礼赠）",
+      "incumbent": "当前占位者（品牌名）",
+      "strength": "强/中/弱/空白",
+      "main_platform": "主要阵地平台",
+      "attackability": "高/中/低"
+    }
+  ],
+  "whitespaces": [
+    {
+      "direction": "可攻击方向",
+      "evidence": "支持此判断的证据或观察",
+      "opportunity_size": "大/中/小"
+    }
+  ],
+  "contrarian_insights": [
+    {
+      "insight": "反共识结论（具体，能改变策略）",
+      "evidence_basis": "来自哪条证据或观察",
+      "strategy_change": "如果采信这条，我们应该改变什么"
+    }
+  ]
+}
