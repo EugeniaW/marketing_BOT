@@ -113,6 +113,9 @@ def flatten_nested(data: dict) -> dict:
         "final_avoid_1": fc.get("avoid_1",""),
         "final_avoid_2": fc.get("avoid_2",""),
     })
+
+    flat["methodology_note"] = data.get("methodology_note", "")
+
     return flat
 
 
