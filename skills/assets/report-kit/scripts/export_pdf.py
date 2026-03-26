@@ -24,18 +24,22 @@ def flatten(data: dict) -> dict:
     f = {}
 
     # top-level strings
-    for k in ("title","subtitle","competitor_conclusion","methodology_note",
-              "cover_context"):
+    for k in ("title","subtitle","competitor_conclusion","methodology_note"):
         f[k] = data.get(k, "")
+
+    # cover_context: 封面背景段，限 120 字，防止撑破第一页
+    raw_ctx = data.get("cover_context", "")
+    f["cover_context"] = raw_ctx[:120] + "…" if len(raw_ctx) > 120 else raw_ctx
 
     # meta
     m = data.get("meta", {})
     for k in ("date","platform","sources","version","agent_name","report_type"):
         f[k] = m.get(k, "")
 
-    # executive_summary
+    # executive_summary — summary 限 150 字，防溢出
     es = data.get("executive_summary", {})
-    f["executive_summary"] = es.get("summary", "")
+    raw_sum = es.get("summary", "")
+    f["executive_summary"] = raw_sum[:150] + "…" if len(raw_sum) > 150 else raw_sum
     f["opportunity"]       = es.get("opportunity", "")
     f["risk"]              = es.get("risk", "")
     f["action"]            = es.get("action", "")
