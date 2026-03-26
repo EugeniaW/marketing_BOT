@@ -1,219 +1,203 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
-bot.py — Telegram Bot
-接收消息，自动触发调研流程，回传报告
+bot.py — Telegram Bot Interface
+接收消息，触发完整研究流水线，回传 PDF 报告。
 
-配置方法:
-  1. 复制 .env.example 为 .env
+配置:
+  1. cp .env.example .env
   2. 填入 TELEGRAM_TOKEN 和 TELEGRAM_CHAT_ID
   3. python bot.py
 
-触发词: 做个调研 / 竞品分析 / 市场分析 / deep research / 帮我研究
-用法: 发送 "帮我研究 AI写作工具"
+触发词:
+  帮我研究 白酒品牌
+  做个调研：小红书咖啡营销
+  竞品分析 AI写作工具
+  deep research: new energy vehicles
 """
 
+import json
 import os
 import re
 import threading
 import urllib.request
 import urllib.parse
-import json
 from pathlib import Path
 from datetime import date
 
-# 加载 .env（如果存在）
-env_file = Path(".env")
-if env_file.exists():
-    for line in env_file.read_text().splitlines():
+# ── 加载 .env ──────────────────────────────────────────────────────────────────
+_env = Path(".env")
+if _env.exists():
+    for line in _env.read_text().splitlines():
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)
             os.environ.setdefault(k.strip(), v.strip())
 
-TOKEN = os.getenv("TELEGRAM_TOKEN", "")
-ALLOWED_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")  # 留空则允许所有
+TOKEN       = os.getenv("TELEGRAM_TOKEN", "")
+ALLOWED_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")   # 留空则允许所有 chat
 
 TRIGGER_PATTERNS = [
-    r"做个调研[：:]\s*(.+)",
-    r"竞品分析[：:]\s*(.+)",
-    r"市场分析[：:]\s*(.+)",
-    r"帮我研究\s+(.+)",
-    r"deep research[：:\s]+(.+)",
-    r"调研\s+(.+)",
-    r"分析\s+(.+)",
+    r"帮我研究\s*[：:，,]?\s*(.+)",
+    r"做个调研\s*[：:，,]?\s*(.+)",
+    r"竞品分析\s*[：:，,]?\s*(.+)",
+    r"市场分析\s*[：:，,]?\s*(.+)",
+    r"deep\s+research\s*[：:，,]?\s*(.+)",
+    r"研究一下\s*[：:，,]?\s*(.+)",
 ]
 
 
-# ── Telegram API helpers ──────────────────────────────────────────────────────
+# ── Telegram API helpers ───────────────────────────────────────────────────────
 
-def tg_api(method: str, data: dict) -> dict:
-    url = f"https://api.telegram.org/bot{TOKEN}/{method}"
-    payload = json.dumps(data).encode()
-    req = urllib.request.Request(url, data=payload,
-                                  headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read())
-    except Exception as e:
-        print(f"[TG API 错误] {method}: {e}")
-        return {}
+def _api(method: str, payload: dict) -> dict:
+    url  = f"https://api.telegram.org/bot{TOKEN}/{method}"
+    data = json.dumps(payload).encode()
+    req  = urllib.request.Request(url, data=data,
+                                   headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read())
 
 
-def send_message(chat_id: str, text: str):
-    tg_api("sendMessage", {"chat_id": chat_id, "text": text, "parse_mode": "Markdown"})
+def send_message(chat_id: str, text: str) -> None:
+    _api("sendMessage", {"chat_id": chat_id, "text": text, "parse_mode": "Markdown"})
 
 
-def send_document(chat_id: str, file_path: str, caption: str = ""):
-    """发送文件"""
-    url = f"https://api.telegram.org/bot{TOKEN}/sendDocument"
+def send_document(chat_id: str, file_path: str, caption: str = "") -> None:
+    url  = f"https://api.telegram.org/bot{TOKEN}/sendDocument"
+    name = Path(file_path).name
     with open(file_path, "rb") as f:
-        data = f.read()
-
-    boundary = "----BotBoundary"
-    body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="chat_id"\r\n\r\n'
-        f"{chat_id}\r\n"
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="caption"\r\n\r\n'
-        f"{caption}\r\n"
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="document"; filename="{Path(file_path).name}"\r\n'
-        f"Content-Type: application/octet-stream\r\n\r\n"
-    ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
-
+        boundary = "----BoundaryX"
+        body  = f"--{boundary}\r\n".encode()
+        body += f'Content-Disposition: form-data; name="chat_id"\r\n\r\n{chat_id}\r\n'.encode()
+        body += f"--{boundary}\r\n".encode()
+        if caption:
+            body += f'Content-Disposition: form-data; name="caption"\r\n\r\n{caption}\r\n'.encode()
+            body += f"--{boundary}\r\n".encode()
+        body += f'Content-Disposition: form-data; name="document"; filename="{name}"\r\n'.encode()
+        body += b"Content-Type: application/pdf\r\n\r\n"
+        body += f.read()
+        body += f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(url, data=body,
                                   headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(req, timeout=60):
+        pass
+
+
+def get_updates(offset: int = 0) -> list:
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            return json.loads(resp.read())
-    except Exception as e:
-        print(f"[发送文件错误] {e}")
-        return {}
+        data = _api("getUpdates", {"offset": offset, "timeout": 30})
+        return data.get("result", [])
+    except Exception:
+        return []
 
 
-# ── 调研任务（异步线程执行）──────────────────────────────────────────────────
+# ── Pipeline ───────────────────────────────────────────────────────────────────
 
-def do_research(chat_id: str, keyword: str):
-    from core.researcher import research
-    from core.writer import generate_report
+def do_research(chat_id: str, topic: str) -> None:
+    """在独立线程中运行完整 7 步 pipeline，完成后推送 PDF。"""
+    from core.researcher import collect_evidence
+    from core.writer import generate_report_json
     from core.reviewer import review
     from core.pdf_generator import generate as generate_pdf
 
-    send_message(chat_id, f"🔍 开始调研：**{keyword}**\n预计需要1-2分钟，稍等...")
+    send_message(chat_id, f"收到 ✅\n开始研究：*{topic}*\n\n预计 1-3 分钟，完成后自动发送报告。")
 
     try:
-        safe_kw = keyword.replace(" ", "_").replace("/", "_")[:30]
-        output_dir = Path("./research") / f"research-{safe_kw}-{date.today()}"
-        output_dir.mkdir(parents=True, exist_ok=True)
+        safe   = re.sub(r"[^\w\u4e00-\u9fff]", "_", topic)[:30]
+        out    = Path("./research") / f"research-{safe}-{date.today()}"
+        api_key = os.getenv("BRAVE_API_KEY")
 
-        # Agent A
-        send_message(chat_id, "📡 Agent A 采集数据中...")
-        research_data = research(keyword, output_dir)
+        # Step 1 · 证据采集
+        evidence = collect_evidence(topic=topic, output_dir=out, api_key=api_key)
 
-        # Agent B
-        send_message(chat_id, "✍️ Agent B 生成报告中...")
-        report_path = generate_report(keyword, research_data, output_dir)
+        # Step 4 · 生成 report.json
+        generate_report_json(topic=topic, evidence=evidence, output_dir=out)
+        report_json = out / "report.json"
 
-        # Agent C
-        result = review(report_path)
-        score = result["score"]
+        # Step 6 · 渲染 PDF
+        pdf_path = generate_pdf(report_json, out / "report.pdf")
 
-        # PDF
-        send_message(chat_id, "📄 生成 PDF 中...")
-        pdf_path = generate_pdf(report_path)
+        # Step 7 · 质量审查
+        result = review(report_json)
 
-        # 发送结果
-        caption = (
-            f"📊 **{keyword} 竞品调研报告**\n"
-            f"质量得分: {score}/100\n"
-            f"来源: {research_data.get('source_count', 0)} 个\n"
-            f"生成时间: {date.today()}"
+        # 推送结果
+        score_line = (
+            f"内容 {result['content_score']}/100 · "
+            f"视觉 {result['visual_score']}/6 · "
+            f"{'✅ 通过' if result['passed'] else '⚠️ 待改进'}"
         )
+        caption = f"*{topic}* 营销研究报告\n{score_line}"
 
         if pdf_path and Path(pdf_path).exists():
             send_document(chat_id, pdf_path, caption)
         else:
-            # 发送 Markdown 文本（截断）
-            text = report_path.read_text(encoding="utf-8")[:4000]
-            send_message(chat_id, f"{caption}\n\n```\n{text}\n```")
-
-        send_message(chat_id, f"✅ 完成！质量得分 {score}/100")
+            send_message(chat_id, f"{caption}\n\n⚠️ PDF 渲染失败，请检查 Playwright 环境。")
 
     except Exception as e:
-        send_message(chat_id, f"❌ 调研失败: {e}\n请稍后重试")
-        print(f"[调研错误] {e}")
+        send_message(chat_id, f"❌ 研究失败：{e}\n请检查日志。")
+        raise
 
 
-# ── Bot 主循环 ─────────────────────────────────────────────────────────────────
+# ── Bot loop ───────────────────────────────────────────────────────────────────
 
-def extract_keyword(text: str) -> str | None:
-    for pattern in TRIGGER_PATTERNS:
-        m = re.search(pattern, text, re.IGNORECASE)
-        if m:
-            return m.group(1).strip()
-    return None
-
-
-def handle_update(update: dict):
-    msg = update.get("message", {})
+def handle_message(msg: dict) -> None:
     chat_id = str(msg.get("chat", {}).get("id", ""))
-    text = msg.get("text", "")
+    text    = msg.get("text", "").strip()
 
-    if not chat_id or not text:
+    if not text or not chat_id:
         return
-
-    # 白名单检查
     if ALLOWED_CHAT and chat_id != ALLOWED_CHAT:
         return
 
-    # 帮助命令
-    if text in ["/start", "/help"]:
-        send_message(chat_id,
-            "🤖 *marketing_BOT*\n\n"
-            "发送以下任意格式触发调研：\n"
-            "• `做个调研：AI写作工具`\n"
-            "• `竞品分析：咖啡品牌`\n"
-            "• `帮我研究 新能源汽车`\n"
-            "• `deep research: SaaS tools`\n\n"
-            "我会自动生成包含9个章节的完整调研报告 📊"
-        )
+    # /start 或 /help
+    if text in ("/start", "/help"):
+        send_message(chat_id, (
+            "*marketing_BOT* 🤖\n\n"
+            "发送研究主题，自动生成营销分析报告（PDF）。\n\n"
+            "*用法示例：*\n"
+            "• `帮我研究 白酒品牌小红书营销`\n"
+            "• `竞品分析 AI写作工具`\n"
+            "• `做个调研：新能源汽车`\n\n"
+            "*配置 BRAVE_API_KEY 后可开启实时搜索。*"
+        ))
         return
 
-    keyword = extract_keyword(text)
-    if keyword:
-        thread = threading.Thread(target=do_research, args=(chat_id, keyword), daemon=True)
-        thread.start()
-    else:
-        # 不是触发词，忽略（不回复避免打扰）
-        pass
+    # 触发词匹配
+    for pattern in TRIGGER_PATTERNS:
+        m = re.search(pattern, text, re.IGNORECASE)
+        if m:
+            topic = m.group(1).strip()
+            if topic:
+                thread = threading.Thread(
+                    target=do_research, args=(chat_id, topic), daemon=True
+                )
+                thread.start()
+            return
+
+    # 未匹配
+    send_message(chat_id, "发送「帮我研究 [主题]」开始生成报告。")
 
 
-def poll():
+def main() -> None:
     if not TOKEN:
-        print("❌ 未配置 TELEGRAM_TOKEN，请在 .env 文件中设置")
+        print("❌ TELEGRAM_TOKEN 未配置。请在 .env 中设置。")
         return
 
-    print(f"🤖 marketing_BOT 启动")
-    print(f"   Token: {TOKEN[:10]}...")
-    print(f"   允许的 Chat ID: {ALLOWED_CHAT or '所有'}")
-    print(f"   触发词: 做个调研 / 竞品分析 / 帮我研究 / deep research\n")
+    print("marketing_BOT started.")
+    print(f"  Token  : {TOKEN[:8]}...")
+    print(f"  Chat   : {ALLOWED_CHAT or '(all)'}")
+    print(f"  Search : {'Brave API' if os.getenv('BRAVE_API_KEY') else 'preset sources only'}")
 
     offset = 0
     while True:
-        try:
-            resp = tg_api("getUpdates", {"offset": offset, "timeout": 30})
-            updates = resp.get("result", [])
-            for update in updates:
-                handle_update(update)
-                offset = update["update_id"] + 1
-        except KeyboardInterrupt:
-            print("\n👋 Bot 已停止")
-            break
-        except Exception as e:
-            print(f"[轮询错误] {e}")
+        updates = get_updates(offset)
+        for upd in updates:
+            offset = upd["update_id"] + 1
+            if "message" in upd:
+                try:
+                    handle_message(upd["message"])
+                except Exception as e:
+                    print(f"[handle_message] {e}")
 
 
 if __name__ == "__main__":
-    poll()
+    main()

@@ -1,1 +1,15 @@
-reportlab>=4.0.0
+# marketing_BOT dependencies
+
+# PDF rendering (Playwright Chromium headless)
+playwright>=1.40.0
+
+# HTTP / data
+requests>=2.31.0          # optional: convenience wrapper for web_fetch
+
+# Dev / testing
+pytest>=7.0.0             # optional
+
+# Note: reportlab is no longer used (replaced by Playwright + HTML template)
+# Note: playwright browsers must be installed separately:
+#   python -m playwright install chromium
+#   (or use pre-installed ~/.playwright-libs/ on restricted systems)
