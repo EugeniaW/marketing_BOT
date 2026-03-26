@@ -24,3 +24,4 @@ venv/
 
 # OpenClaw internal
 .openclaw/
+research/
