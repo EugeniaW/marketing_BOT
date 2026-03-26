@@ -77,8 +77,4 @@ skills/
 
 White spirits (白酒) × Xiaohongshu marketing — [`research/research-白酒-2026-03-24/`](research/research-白酒-2026-03-24/)
 
----
 
-## Related
-
-- [KOL-Scout](https://github.com/EugeniaW/KOL-scout) — KOL discovery & scoring system
