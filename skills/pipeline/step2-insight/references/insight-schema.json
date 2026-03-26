@@ -1,0 +1,36 @@
+{
+  "$schema": "insight-schema v1.0",
+  "_note": "Step 2 输出格式。输入：evidence.json；输出：insights.json",
+
+  "personas": [
+    {
+      "name": "Persona 标签（职业/角色）",
+      "profile": "基础画像（年龄/城市/职业）",
+
+      "four_questions": {
+        "q1_why_seeded": "为什么会被种草这个品类/产品？（根因，不是表象）",
+        "q2_why_no_action": "为什么看了不下决策？（具体阻力，≤30字）",
+        "q3_what_triggers_action": "什么内容/信号会推动他行动？（具体到形式和词汇）",
+        "q4_what_repels": "什么表达方式让他反感/划走？（≤25字）"
+      },
+
+      "decision_trigger": "决策触发器 — 哪一刻他会下单（场景级描述，≤35字）",
+      "conversion_friction": "转化阻力 — 阻止他下单的核心顾虑（≤30字）",
+
+      "content_implication": "对内容创作的含义 — 应该怎么说/不该怎么说（≤40字）"
+    }
+  ],
+
+  "contrarian_insights": [
+    {
+      "insight": "反共识判断（≤40字，必须能改变策略优先级）",
+      "evidence_base": "基于哪条 fact/observation（引用 evidence.json 中的序号）",
+      "why_contrarian": "为什么大多数人不这样想（≤30字）",
+      "strategy_implication": "如果这条洞察成立，策略应该怎么变（≤40字）",
+      "confidence": "high / medium / low"
+    }
+  ],
+  "_contrarian_note": "必须≥3条，缺少则质检不通过",
+
+  "insight_summary": "string — 洞察层核心结论（≤80字，2-3句话，是判断不是描述）"
+}

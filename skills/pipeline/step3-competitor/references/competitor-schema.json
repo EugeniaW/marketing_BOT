@@ -1,0 +1,44 @@
+{
+  "$schema": "competitor-schema v1.0",
+  "_note": "Step 3 输出格式。必须同时输出四项，缺一项视为不完整。",
+
+  "mindshare_map": [
+    {
+      "brand": "品牌名",
+      "owned_position": "该品牌占据的心智位置（≤15字，用户提到这个品牌时第一反应）",
+      "platform_stronghold": "主要阵地平台",
+      "audience_fit": "主要触达人群（≤15字）",
+      "evidence": "依据（引用 evidence.json 中的观察或事实）"
+    }
+  ],
+  "_mindshare_note": "必须≥5个竞品；心智位置必须是用户视角，不是品牌自我定义",
+
+  "content_tactics_matrix": [
+    {
+      "brand": "品牌名",
+      "primary_format": "主要内容形式（图文/视频/直播/UGC/等）",
+      "hook_pattern": "钩子模式 — 内容第一句/第一帧用什么吸引人（≤25字）",
+      "cta_pattern": "行动引导模式（≤20字）",
+      "posting_frequency": "发布频率（如有公开数据）",
+      "top_performing_theme": "表现最好的内容主题（≤20字）"
+    }
+  ],
+
+  "attack_opportunities": [
+    {
+      "gap": "可攻击空位描述（≤30字）",
+      "why_vacant": "为什么竞品没占这个位置（≤25字）",
+      "evidence_link": "支撑证据（引用 evidence.json）",
+      "urgency": "high/medium/low — 窗口期是否紧迫",
+      "entry_difficulty": "low/medium/high"
+    }
+  ],
+  "_attack_note": "必须≥3个空位；只写营销层面的空位，不写产品空位",
+
+  "our_entry_angle": {
+    "recommended_position": "建议占据的心智位置（≤15字）",
+    "rationale": "为什么这个位置可行（≤40字，结合竞品空位和我们的资源）",
+    "first_content_move": "第一个内容动作（具体到栏目/标题方向，≤30字）",
+    "differentiation_from": "与哪个最近似竞品的主要差异（≤25字）"
+  }
+}
