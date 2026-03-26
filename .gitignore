@@ -25,3 +25,14 @@ venv/
 # OpenClaw internal
 .openclaw/
 research/
+
+
+# OpenClaw workspace meta (not part of this project)
+AGENTS.md
+SOUL.md
+TOOLS.md
+HEARTBEAT.md
+MEMORY.md
+IDENTITY.md
+USER.md
+memory/
