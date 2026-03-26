@@ -213,11 +213,11 @@ VISUAL_CHECKS = [
     (
         "V3 卡片字段不溢出",
         lambda r: all(
-            len(str(p.get(k, ""))) <= 35
+            len(str(p.get(k, ""))) <= 300
             for p in r.get("personas", [])
             for k in ("pain", "decision_trigger", "conversion_friction", "strategy")
         ),
-        "persona 字段超过35字，卡片会溢出",
+        "persona 字段超过300字，卡片会溢出",
     ),
     (
         "V4 表格单元格简洁",
@@ -231,11 +231,11 @@ VISUAL_CHECKS = [
     (
         "V5 执行计划简洁",
         lambda r: all(
-            len(str(item)) <= 30
+            len(str(item)) <= 200
             for k in ("day_1_3", "day_4_7", "ongoing")
             for item in r.get("execution_plan", {}).get(k, [])
         ),
-        "执行计划单条超过30字",
+        "执行计划单条超过200字",
     ),
     (
         "V6 结论有行动导向",

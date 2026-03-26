@@ -36,10 +36,8 @@ def flatten(data: dict) -> dict:
     for k in ("date","platform","sources","version","agent_name","report_type"):
         f[k] = m.get(k, "")
 
-    # executive_summary — summary 限 150 字，防溢出
     es = data.get("executive_summary", {})
-    raw_sum = es.get("summary", "")
-    f["executive_summary"] = raw_sum[:150] + "…" if len(raw_sum) > 150 else raw_sum
+    f["executive_summary"] = es.get("summary", "")
     f["opportunity"]       = es.get("opportunity", "")
     f["risk"]              = es.get("risk", "")
     f["action"]            = es.get("action", "")
@@ -110,6 +108,7 @@ def flatten(data: dict) -> dict:
         f[f"action_{i}_difficulty"] = a.get("difficulty","")
         f[f"action_{i}_budget"]     = a.get("budget","")
         f[f"action_{i}_note"]       = a.get("note","")
+        f[f"action_{i}_why_now"]    = a.get("why_now","")
 
     # execution_plan
     ep = data.get("execution_plan",{})

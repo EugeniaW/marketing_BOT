@@ -122,9 +122,9 @@ def generate_report_json(
     # ── executive_summary ────────────────────────────────────────────────────
     first_signal = signals[0]["signal"][:120] if signals else None
     summary      = use("summary", first_signal, kb.get("subtitle", ""), 150)
-    opportunity  = use("opportunity", None, kb.get("opportunity", ""), 60)
-    risk         = use("risk",        None, kb.get("risk", ""),        60)
-    action       = use("action",      None, kb.get("action", ""),      50)
+    opportunity  = use("opportunity", None, kb.get("opportunity", ""), 600)
+    risk         = use("risk",        None, kb.get("risk", ""),        600)
+    action       = use("action",      None, kb.get("action", ""),      600)
 
     # ── personas：decision_patterns 有则用，否则全用 kb ───────────────────────
     kb_personas = kb.get("personas", [])
@@ -135,15 +135,15 @@ def generate_report_json(
         kb_p  = kb_personas[i] if i < len(kb_personas) else {}
         ev_p  = ev_patterns[i] if i < len(ev_patterns) else {}
         personas.append({
-            "name":                _or_kb(None,                      kb_p.get("name",""),               20),
-            "profile":             _or_kb(None,                      kb_p.get("profile",""),             35),
-            "pain":                _or_kb(None,                      kb_p.get("pain",""),                25),
-            "content_preference":  _or_kb(None,                      kb_p.get("content_preference",""),  30),
-            "platform_preference": _or_kb(None,                      kb_p.get("platform_preference",""), 20),
-            "trigger_scene":       _or_kb(ev_p.get("trigger"),       kb_p.get("trigger_scene",""),       30),
-            "decision_trigger":    _or_kb(ev_p.get("trigger"),       kb_p.get("decision_trigger",""),    30),
-            "conversion_friction": _or_kb(ev_p.get("friction"),      kb_p.get("conversion_friction",""), 25),
-            "strategy":            _or_kb(None,                      kb_p.get("strategy",""),            30),
+            "name":                _or_kb(None,                      kb_p.get("name",""),               30),
+            "profile":             _or_kb(None,                      kb_p.get("profile",""),             200),
+            "pain":                _or_kb(None,                      kb_p.get("pain",""),                200),
+            "content_preference":  _or_kb(None,                      kb_p.get("content_preference",""),  150),
+            "platform_preference": _or_kb(None,                      kb_p.get("platform_preference",""), 40),
+            "trigger_scene":       _or_kb(ev_p.get("trigger"),       kb_p.get("trigger_scene",""),       150),
+            "decision_trigger":    _or_kb(ev_p.get("trigger"),       kb_p.get("decision_trigger",""),    150),
+            "conversion_friction": _or_kb(ev_p.get("friction"),      kb_p.get("conversion_friction",""), 150),
+            "strategy":            _or_kb(None,                      kb_p.get("strategy",""),            200),
         })
     field_sources["personas"] = "knowledge_base" if not ev_patterns else "mixed"
 
@@ -155,12 +155,12 @@ def generate_report_json(
         ev_t = themes_raw[i] if i < len(themes_raw) else {}
         kb_t = kb_themes[i]  if i < len(kb_themes)  else {}
         themes.append({
-            "theme":          _or_kb(ev_t.get("theme"),          kb_t.get("theme",""),          15),
-            "need":           _or_kb(ev_t.get("rationale"),      kb_t.get("need",""),           30),
-            "platform":       _or_kb(ev_t.get("platform"),       kb_t.get("platform",""),       20),
-            "format":         _or_kb(None,                        kb_t.get("format",""),         15),
-            "title_template": _or_kb(ev_t.get("title_template"), kb_t.get("title_template",""), 35),
-            "success_signal": _or_kb(None,                        kb_t.get("success_signal",""), 30),
+            "theme":          _or_kb(ev_t.get("theme"),          kb_t.get("theme",""),          30),
+            "need":           _or_kb(ev_t.get("rationale"),      kb_t.get("need",""),           300),
+            "platform":       _or_kb(ev_t.get("platform"),       kb_t.get("platform",""),       40),
+            "format":         _or_kb(None,                        kb_t.get("format",""),         60),
+            "title_template": _or_kb(ev_t.get("title_template"), kb_t.get("title_template",""), 60),
+            "success_signal": _or_kb(None,                        kb_t.get("success_signal",""), 150),
         })
     field_sources["content_themes"] = (
         "evidence_backed" if any(not _is_blank(t.get("theme")) for t in themes_raw)
@@ -238,7 +238,7 @@ def generate_report_json(
         "competitor_conclusion",
         competitor.get("entry_angle"),
         kb.get("competitor_conclusion", ""),
-        80,
+        800,
     )
 
     # ── creator_strategy ────────────────────────────────────────────────────
@@ -258,7 +258,8 @@ def generate_report_json(
     while len(creator_rows) < 3:
         creator_rows.append({k: BLANK for k in ["type","size","goal","cooperation","budget"]})
 
-    creator_suggestions = kb_suggs[:3] if kb_suggs else [BLANK, BLANK, BLANK]
+    # creator_suggestions 不截断，允许段落级别内容
+    creator_suggestions = [str(s) for s in kb_suggs[:3]] if kb_suggs else [BLANK, BLANK, BLANK]
     while len(creator_suggestions) < 3:
         creator_suggestions.append(BLANK)
     field_sources["creator_strategy"] = "knowledge_base"
@@ -274,14 +275,14 @@ def generate_report_json(
         kb_a = kb_pm[i]       if i < len(kb_pm)       else {}
         refs = ev_a.get("evidence_ref", [])
         priority_matrix.append({
-            "action":        _or_kb(ev_a.get("action"),    kb_a.get("action",""),    25),
-            "impact":        _or_kb(ev_a.get("rationale"), kb_a.get("impact",""),    30),
-            "difficulty":    _or_kb(ev_a.get("difficulty"),kb_a.get("difficulty",""),5),
-            "budget":        _or_kb(None,                   kb_a.get("budget",""),   20),
+            "action":        _or_kb(ev_a.get("action"),    kb_a.get("action",""),    60),
+            "impact":        _or_kb(ev_a.get("rationale"), kb_a.get("impact",""),    120),
+            "difficulty":    _or_kb(ev_a.get("difficulty"),kb_a.get("difficulty",""),8),
+            "budget":        _or_kb(None,                   kb_a.get("budget",""),   30),
             "priority":      priorities[i],
-            "note":          _or_kb(None,                   kb_a.get("note",""),     15),
+            "note":          _or_kb(None,                   kb_a.get("note",""),     20),
             "evidence_link": refs[0] if refs else (kb_a.get("evidence_link", BLANK)),
-            "why_now":       _or_kb(ev_a.get("why_now"),   kb_a.get("why_now",""),  25),
+            "why_now":       _or_kb(ev_a.get("why_now"),   kb_a.get("why_now",""),  80),
         })
     field_sources["priority_matrix"] = (
         "mixed" if actions_raw else "knowledge_base"
@@ -301,11 +302,11 @@ def generate_report_json(
     kpis    = []
     for k in kb_kpis[:3]:
         kpis.append({
-            "name":       k.get("name", BLANK),
-            "definition": k.get("definition", BLANK),
-            "target":     k.get("target", BLANK),
-            "cycle":      k.get("cycle", BLANK),
-            "adjustment": k.get("adjustment", BLANK),
+            "name":       str(k.get("name", BLANK)),
+            "definition": str(k.get("definition", BLANK)),
+            "target":     str(k.get("target", BLANK)),
+            "cycle":      str(k.get("cycle", BLANK)),
+            "adjustment": str(k.get("adjustment", BLANK)),
         })
     while len(kpis) < 3:
         kpis.append({k: BLANK for k in ["name","definition","target","cycle","adjustment"]})
@@ -315,11 +316,11 @@ def generate_report_json(
     kb_fc   = kb.get("final_conclusion", {})
     fc_actions = strategy.get("priority_actions", [])
     final_conclusion = {
-        "top_1":   _or_kb(fc_actions[0]["action"] if fc_actions else None, kb_fc.get("top_1",""), 30),
-        "top_2":   _or_kb(fc_actions[1]["action"] if len(fc_actions)>1 else None, kb_fc.get("top_2",""), 30),
-        "top_3":   _or_kb(None, kb_fc.get("top_3",""), 30),
-        "avoid_1": _or_kb(None, kb_fc.get("avoid_1",""), 30),
-        "avoid_2": _or_kb(None, kb_fc.get("avoid_2",""), 30),
+        "top_1":   _or_kb(fc_actions[0]["action"] if fc_actions else None, kb_fc.get("top_1",""), 120),
+        "top_2":   _or_kb(fc_actions[1]["action"] if len(fc_actions)>1 else None, kb_fc.get("top_2",""), 120),
+        "top_3":   _or_kb(None, kb_fc.get("top_3",""), 120),
+        "avoid_1": _or_kb(None, kb_fc.get("avoid_1",""), 120),
+        "avoid_2": _or_kb(None, kb_fc.get("avoid_2",""), 120),
     }
     field_sources["final_conclusion"] = (
         "mixed" if fc_actions else "knowledge_base"
