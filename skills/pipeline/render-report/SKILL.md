@@ -41,8 +41,8 @@ python3 skills/marketing-report-writer/scripts/export_pdf.py \
   report_data.json output.pdf --scale 0.82
 ```
 
-脚本位置：`skills/marketing-report-writer/scripts/export_pdf.py`
-模板位置：`skills/marketing-report-writer/assets/report_template.html`
+脚本位置：`skills/assets/report-kit/scripts/export_pdf.py`
+模板位置：`skills/assets/report-kit/assets/report_template.html`
 依赖库：`~/.playwright-libs/`（已预装）
 
 ## 文件结构参考
