@@ -1,124 +1,84 @@
 # marketing_BOT
 
-AI驱动的竞品调研 & 营销报告生成工具。一句话触发，自动输出9章完整调研报告 + PDF。
+AI-driven marketing research pipeline. Give it a topic, get a structured 4-page PDF report with real citations.
 
-## 功能
+---
 
-| 模块 | 说明 |
-|------|------|
-| `main.py` | CLI 入口，直接跑起来生成报告 |
-| `bot.py` | Telegram Bot，发消息自动触发调研 |
-| `core/researcher.py` | Agent A：多平台搜索 + 网页抓取 |
-| `core/writer.py` | Agent B：9章报告写作 |
-| `core/reviewer.py` | Agent C：质量自检（7项检查） |
-| `core/pdf_generator.py` | Markdown → PDF（中文支持） |
-| `skills/deep-research/` | OpenClaw Skill（可独立安装） |
+## What it does
 
-## 快速开始
+1. **Searches real data sources** (CBNData, 国家统计局, 艾媒, etc.) — no hallucinated numbers
+2. **Builds layered evidence** (direct / observed / inferred, each with source URL)
+3. **Extracts user decision triggers and conversion friction** per persona
+4. **Maps competitor battlefield** (mindshare / tactics / attack opportunities)
+5. **Outputs prioritized strategy** with evidence links and "why now" timing
+6. **Renders a 4-page PDF** via Playwright Chromium — consulting-grade layout
+7. **Self-audits** on content quality (100pt) + visual quality (6-item checklist)
 
-```bash
-# 1. 安装依赖
-pip install -r requirements.txt
+---
 
-# 2. 配置环境变量（可选，不配置也能跑）
-cp .env.example .env
-# 编辑 .env 填入 BRAVE_API_KEY 等
-
-# 3. 生成调研报告
-python main.py "AI写作工具"
-
-# 4. 不生成PDF
-python main.py "咖啡品牌" --no-pdf
-
-# 5. 指定输出目录
-python main.py "新能源汽车" --output ./my-reports
-```
-
-## Telegram Bot
-
-```bash
-# 配置 .env 中的 TELEGRAM_TOKEN
-python bot.py
-```
-
-然后在 Telegram 发送：
-- `做个调研：AI写作工具`
-- `竞品分析：咖啡品牌`
-- `帮我研究 新能源汽车`
-- `deep research: SaaS tools`
-
-Bot 自动回传 PDF 报告。
-
-## 报告结构（9章强制输出）
-
-| # | 章节 | 说明 |
-|---|------|------|
-| 1 | 执行摘要 TL;DR | 3-5句结论 + 机会/风险/行动表 |
-| 2 | 研究背景 & 目标 | 核心问题 + 研究角度 + 边界 |
-| 3 | 市场概况 | 规模/增长数据，必须有来源 |
-| 4 | 竞品分析 | ≥3个具名竞品，含定价/优劣势 |
-| 5 | 用户 Persona | 2-3个，含年龄/痛点/平台/触达方式 |
-| 6 | 内容趋势分析 | 平台×内容形式矩阵 + 趋势洞察 |
-| 7 | 关键词 & 话题 | 核心词 + 蓝海话题 |
-| 8 | 营销策略建议 | 90天执行计划 + KOL/KOC矩阵 |
-| 9 | 数据来源列表 | 全部 URL 可溯源 + 数据缺口说明 |
-
-## 多 Agent 架构
+## Pipeline
 
 ```
-用户输入关键词
-      │
-      ▼
-Agent A（researcher.py）
-  搜索 + 抓取 → raw/*.md
-      │
-      ▼
-Agent B（writer.py）
-  9章报告生成 → report.md
-      │
-      ▼
-Agent C（reviewer.py）
-  质量自检（7项）→ 不足时自动标注
-      │
-      ▼
-pdf_generator.py
-  PDF输出 → report.pdf
+Topic
+  │
+  ▼  step1-evidence     Search real sources → 3-tier evidence + Works Cited
+  ▼  step2-insight      4 mandatory questions per persona + ≥3 contrarian insights
+  ▼  step3-competitor   Mindshare map / tactics matrix / attack gaps / entry angle
+  ▼  step4-strategy     Content columns + KOC strategy + priority matrix + 7-day plan
+  ▼  step5-methodology  Method note + confidence table + risk boundaries
+  ▼  render-report      JSON → HTML → Playwright PDF (4 pages)
+  ▼  review-report      Content score (100pt) + visual audit (6 items)
 ```
 
-## 环境变量
+Full spec: [`skills/pipeline/PIPELINE.md`](skills/pipeline/PIPELINE.md)
 
-| 变量 | 说明 | 必须 |
-|------|------|------|
-| `BRAVE_API_KEY` | Brave Search API，启用真实网络搜索 | 否（不配置用知识库兜底） |
-| `TELEGRAM_TOKEN` | Telegram Bot Token | bot.py 需要 |
-| `TELEGRAM_CHAT_ID` | 限制接收消息的 Chat ID | 否（留空则所有人可用） |
+---
 
-## 目录结构
+## Skills
 
 ```
-marketing_BOT/
-├── main.py                 # CLI 入口
-├── bot.py                  # Telegram Bot
-├── requirements.txt
-├── .env.example
-├── core/
-│   ├── researcher.py       # Agent A: 采集
-│   ├── writer.py           # Agent B: 写作
-│   ├── reviewer.py         # Agent C: 审查
-│   └── pdf_generator.py    # PDF生成
-├── skills/
-│   ├── deep-research/      # OpenClaw Skill 源码
-│   └── deep-research.skill # 打包好的 Skill 文件
-└── research/               # 报告输出目录（gitignored）
+skills/
+├── README.md                     Layer index
+├── pipeline/
+│   ├── PIPELINE.md               Master flow doc (I/O, constraints, quality gates)
+│   ├── step1-evidence/           + data-sources.md (vetted source list)
+│   ├── step2-insight/            + insight-schema.json
+│   ├── step3-competitor/         + competitor-schema.json
+│   ├── step4-strategy/           + strategy-schema.json
+│   ├── step5-methodology/        + methodology-schema.json
+│   ├── render-report/            + render-checklist.md
+│   └── review-report/            + scoring-rubric.md
+├── tools/
+│   └── content-column-planner/   Standalone: topic → column playbook
+└── assets/report-kit/
+    ├── assets/report_template.html   4-page HTML template
+    ├── scripts/export_pdf.py         JSON/HTML → Playwright PDF
+    └── references/
+        ├── report-schema.json        Full field spec with constraints
+        └── template-mapping.md       {{variable}} → JSON field map
 ```
 
-## Roadmap
+---
 
-- [x] CLI 入口（main.py）
-- [x] Telegram Bot（bot.py）
-- [x] 多 Agent 架构（A采集/B写作/C审查）
-- [x] PDF 生成（中文支持）
-- [x] OpenClaw Skill 打包
-- [ ] 接入 Brave Search API（真实搜索）
-- [ ] 小红书 / 抖音内容抓取
-- [ ] 研究 → 内容生成 → 自动发布全流程
+## Hard rules
+
+- Every data point must have a source URL — no numbers from thin air
+- `cover_context` ≤ 120 chars, `executive_summary` ≤ 150 chars (enforced in renderer)
+- Step 2 outputs insights only — no strategy
+- Step 3 requires 4 outputs: mindshare / tactics / gaps / entry angle
+- Step 4 strategy items must have `evidence_link` + `why_now`
+- Step 5 requires 3 modules: method note / confidence table / risk boundaries
+- Report must have 9 sections — none skippable
+- Works Cited ≥ 3 entries with URLs
+
+---
+
+## Sample output
+
+White spirits (白酒) × Xiaohongshu marketing — [`research/research-白酒-2026-03-24/`](research/research-白酒-2026-03-24/)
+
+---
+
+## Related
+
+- [KOL-Scout](https://github.com/EugeniaW/KOL-scout) — KOL discovery & scoring system
