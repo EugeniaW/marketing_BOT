@@ -41,7 +41,7 @@ def generate_report_json(
             metrics.append({
                 "name": content[:20],
                 "value": m.group(1),
-                "desc": content[:35] + f" [{works_cited.index(f.get('url','')) + 1 if f.get('url','') in str(works_cited) else ''}]",
+                "desc": content[:35] + (f" [{next((i+1 for i,w in enumerate(works_cited) if f.get('url','') in w), '')}]"),
             })
 
     # 不足4条时补占位
