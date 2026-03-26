@@ -1,22 +1,9 @@
 # MEMORY.md — Long-term Index
 
-薄而高效。每条一句话，细节在日记里。
 
 ---
 
-## 人物
 
-- **Gina Wang** (@eueuw95, TG: 7240305724) — 产品/营销方向，有代码基础，Steve 是她的评审标准参照
-- **Steve** — 高标准评审人，要求报告有真实数据+引用，参照文档见 `2026-03-26.md#steve-ref`
-
----
-
-## 项目
-
-| 项目 | Repo | 状态 |
-|------|------|------|
-| marketing_BOT | `git@github.com:EugeniaW/marketing_BOT.git` | 活跃，latest: c67b74c |
-| KOL-Scout | `git@github.com:EugeniaW/KOL-scout.git` | 初始化完成，commit: 68c09df |
 
 ---
 
