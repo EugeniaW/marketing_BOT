@@ -106,11 +106,21 @@ def do_research(chat_id: str, topic: str) -> None:
         out    = Path("./research") / f"research-{safe}-{date.today()}"
         api_key = os.getenv("BRAVE_API_KEY")
 
-        # Step 1 · 证据采集
-        evidence = collect_evidence(topic=topic, output_dir=out, api_key=api_key)
+        from core.insights   import build_insights
+        from core.competitor import build_competitor_map
+        from core.strategy   import build_strategy
 
-        # Step 4 · 生成 report.json
-        generate_report_json(topic=topic, evidence=evidence, output_dir=out)
+        # Step 1-4 · 完整推理链
+        evidence   = collect_evidence(topic=topic, output_dir=out, api_key=api_key)
+        insights   = build_insights(evidence=evidence, output_dir=out)
+        competitor = build_competitor_map(evidence=evidence, insights=insights, topic=topic, output_dir=out)
+        strategy   = build_strategy(insights=insights, competitor=competitor, topic=topic, output_dir=out)
+
+        # Step 5 · 组装 report.json
+        generate_report_json(
+            topic=topic, evidence=evidence, insights=insights,
+            competitor=competitor, strategy=strategy, output_dir=out,
+        )
         report_json = out / "report.json"
 
         # Step 6 · 渲染 PDF
