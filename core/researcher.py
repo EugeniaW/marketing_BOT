@@ -1,7 +1,11 @@
 """
 researcher.py — Step 1: Evidence Collection
-真实抓取公开数据源，三级证据分层输出。
-遵循 skills/pipeline/step1-evidence/SKILL.md 规范。
+
+修复：
+- 完整段落提取（以句号/换行为边界），不再用正则截碎片
+- URL 去重：同一 URL 只抓一次
+- observations 取前 1200 字（原 300 字）
+- 去掉 `TRUSTED_SOURCES["白酒"]` 和 extra_urls 重复抓同一 URL 的问题
 """
 
 import json
@@ -14,7 +18,6 @@ from pathlib import Path
 from typing import Optional
 
 
-# ── 预置可信数据源（一级来源）──────────────────────────────────────────────────
 TRUSTED_SOURCES = {
     "白酒": [
         "https://m.cbndata.com/information/295044",
@@ -27,11 +30,7 @@ TRUSTED_SOURCES = {
 }
 
 
-def web_fetch(url: str, max_chars: int = 6000) -> tuple[str, bool]:
-    """
-    抓取网页内容。
-    返回: (text, success)
-    """
+def web_fetch(url: str, max_chars: int = 8000) -> tuple[str, bool]:
     try:
         req = urllib.request.Request(url, headers={
             "User-Agent": "Mozilla/5.0 (compatible; MarketingResearchBot/2.0)",
@@ -40,10 +39,16 @@ def web_fetch(url: str, max_chars: int = 6000) -> tuple[str, bool]:
         })
         with urllib.request.urlopen(req, timeout=15) as resp:
             raw = resp.read().decode("utf-8", errors="replace")
-            # 清除脚本/样式/标签
             raw = re.sub(r"<script[^>]*>.*?</script>", "", raw, flags=re.DOTALL | re.IGNORECASE)
             raw = re.sub(r"<style[^>]*>.*?</style>",   "", raw, flags=re.DOTALL | re.IGNORECASE)
             raw = re.sub(r"<[^>]+>", " ", raw)
+            # HTML 实体解码
+            raw = raw.replace("&ldquo;", "\u201c").replace("&rdquo;", "\u201d")
+            raw = raw.replace("&lsquo;", "\u2018").replace("&rsquo;", "\u2019")
+            raw = raw.replace("&amp;", "&").replace("&nbsp;", " ")
+            raw = raw.replace("&lt;", "<").replace("&gt;", ">")
+            raw = re.sub(r"&#\d+;", "", raw)   # 数字实体
+            raw = re.sub(r"&[a-z]+;", " ", raw) # 其余实体
             raw = re.sub(r"\s+", " ", raw).strip()
             return raw[:max_chars], True
     except Exception as e:
@@ -51,7 +56,6 @@ def web_fetch(url: str, max_chars: int = 6000) -> tuple[str, bool]:
 
 
 def brave_search(query: str, api_key: str, count: int = 5) -> list[dict]:
-    """Brave Search API（需要 BRAVE_API_KEY）"""
     url = "https://api.search.brave.com/res/v1/web/search?" + urllib.parse.urlencode({
         "q": query, "count": count, "country": "CN", "search_lang": "zh-hans",
     })
@@ -68,39 +72,77 @@ def brave_search(query: str, api_key: str, count: int = 5) -> list[dict]:
         return []
 
 
+_NAV_NOISE = re.compile(
+    r"(注册|登录|首页|榜单|热门搜索|消息中心|导航|菜单|版权|copyright|Cookie|"
+    r"隐私政策|服务条款|关注我们|下载|分享|收藏|举报|点赞|阅读全文)",
+    re.IGNORECASE,
+)
+
+
+def _extract_paragraphs(text: str, min_len: int = 30, max_len: int = 220) -> list[str]:
+    """
+    从网页文本中提取完整段落。
+    - 以中文句号/叹号/问号/换行为边界
+    - 过滤导航/页头噪声段落
+    - 只保留长度在 [min_len, max_len] 之间的段落
+    """
+    raw_segs = re.split(r"[。！？\n]", text)
+    paragraphs = []
+    for seg in raw_segs:
+        seg = seg.strip()
+        if min_len <= len(seg) <= max_len:
+            # 跳过导航噪声
+            if _NAV_NOISE.search(seg) and not re.search(r"\d+[%亿万元千KL]", seg):
+                continue
+            paragraphs.append(seg)
+    return paragraphs
+
+
+def _is_data_rich(para: str) -> bool:
+    """
+    判断段落是否含有数据价值：
+    - 含数字+单位，或
+    - 含品牌名，或
+    - 含趋势/行为关键词
+    """
+    has_number = bool(re.search(r"\d+[%亿万元千KL]", para))
+    has_brand  = bool(re.search(
+        r"茅台|五粮液|洋河|汾酒|泸州|江小白|古井|瑞幸|星巴克|ChatGPT|Claude", para
+    ))
+    has_signal = bool(re.search(
+        r"下滑|增长|下降|提升|转移|迁移|渠道|用户|消费|种草|投放|营销|趋势|竞争", para
+    ))
+    return has_number or has_brand or has_signal
+
+
 def collect_evidence(
     topic: str,
     output_dir: Path,
     api_key: Optional[str] = None,
     extra_urls: Optional[list[str]] = None,
 ) -> dict:
-    """
-    主采集函数 — 对应 step1-evidence 流程。
-
-    输出格式遵循 insight-schema.json：
-    {
-      "facts": [{ content, evidence_level, source_note, url, access_date, confidence }],
-      "observations": [...],
-      "inferences": [...],
-      "gaps": [...],
-      "works_cited": [...]
-    }
-    """
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
 
-    facts: list[dict] = []
+    facts: list[dict]        = []
     observations: list[dict] = []
-    works_cited: list[str] = []
+    works_cited: list[str]   = []
 
     print(f"\n[Step 1] Evidence collection: {topic}")
 
-    # ── Phase A: 抓取预置来源 ─────────────────────────────────────────────────
-    urls_to_fetch = list(TRUSTED_SOURCES.get(topic, TRUSTED_SOURCES["default"]))
-    if extra_urls:
-        urls_to_fetch.extend(extra_urls)
+    # ── 去重合并 URL 列表 ────────────────────────────────────────────────────
+    preset = list(TRUSTED_SOURCES.get(topic, TRUSTED_SOURCES["default"]))
+    extra  = list(extra_urls or [])
+    # URL 去重：保持顺序，extra 中与 preset 重复的跳过
+    seen_urls: set[str] = set()
+    urls_to_fetch: list[str] = []
+    for u in preset + extra:
+        if u not in seen_urls:
+            seen_urls.add(u)
+            urls_to_fetch.append(u)
 
+    # ── 抓取并提取段落 ───────────────────────────────────────────────────────
     for url in urls_to_fetch:
         print(f"  fetch: {url[:70]}...")
         text, ok = web_fetch(url)
@@ -108,37 +150,43 @@ def collect_evidence(
             print(f"  → 失败，跳过")
             continue
 
-        # 从抓取文本中提取数字型事实（简单规则）
-        number_facts = re.findall(r"[^\n。]{5,60}[\d]+[%亿万元千KL]+[^\n。]{0,40}", text)
-        for raw in number_facts[:5]:
-            raw = raw.strip()
-            if len(raw) < 10:
-                continue
+        domain = url.split("/")[2]
+
+        # 提取完整段落（语义单元），优先数据密集型段落
+        paragraphs = _extract_paragraphs(text)
+        data_paras  = [p for p in paragraphs if _is_data_rich(p)]
+        other_paras = [p for p in paragraphs if not _is_data_rich(p)]
+
+        # 数据密集型段落 → facts（最多8条/URL）
+        for para in data_paras[:8]:
             facts.append({
-                "content": raw,
+                "content":        para,
                 "evidence_level": "direct",
-                "source_note": url.split("/")[2],   # domain
-                "url": url,
-                "access_date": today,
-                "confidence": "high",
+                "source_note":    domain,
+                "url":            url,
+                "access_date":    today,
+                "confidence":     "high",
             })
 
-        # 剩余内容作为观察
-        observations.append({
-            "content": text[:300],
-            "evidence_level": "observed",
-            "source_note": url.split("/")[2],
-            "url": url,
-            "access_date": today,
-            "confidence": "medium",
-        })
+        # 其余段落 → observations（最多3条/URL，取前1200字覆盖范围）
+        obs_text = " ".join(other_paras[:6])[:1200]
+        if obs_text.strip():
+            observations.append({
+                "content":        obs_text,
+                "evidence_level": "observed",
+                "source_note":    domain,
+                "url":            url,
+                "access_date":    today,
+                "confidence":     "medium",
+            })
 
         cite_num = len(works_cited) + 1
-        domain = url.split("/")[2]
-        works_cited.append(f"[{cite_num}]. {domain}. 公开报道. {domain}, 访问日期: {today}, {url}")
+        works_cited.append(
+            f"[{cite_num}]. {domain}. 公开报道. {domain}, 访问日期: {today}, {url}"
+        )
         time.sleep(0.5)
 
-    # ── Phase B: Brave Search（有 API Key 时）──────────────────────────────────
+    # ── Brave Search ────────────────────────────────────────────────────────
     if api_key:
         queries = [
             f"{topic} 市场规模 2025 数据",
@@ -149,16 +197,17 @@ def collect_evidence(
             print(f"  search: {q}")
             results = brave_search(q, api_key, count=3)
             for r in results[:2]:
-                url = r.get("url", "")
+                url     = r.get("url", "")
                 snippet = r.get("description", r.get("snippet", ""))
-                if snippet:
+                if snippet and url not in seen_urls:
+                    seen_urls.add(url)
                     facts.append({
-                        "content": snippet[:200],
+                        "content":        snippet[:200],
                         "evidence_level": "direct",
-                        "source_note": r.get("title", "")[:40],
-                        "url": url,
-                        "access_date": today,
-                        "confidence": "high",
+                        "source_note":    r.get("title", "")[:40],
+                        "url":            url,
+                        "access_date":    today,
+                        "confidence":     "high",
                     })
                     cite_num = len(works_cited) + 1
                     works_cited.append(
@@ -166,33 +215,37 @@ def collect_evidence(
                     )
             time.sleep(0.3)
 
-    # ── Phase C: 标注数据缺口 ──────────────────────────────────────────────────
-    gaps = [
-        {
-            "description": f"{topic} 平台精确互动率均值",
-            "impact": "medium",
-            "handling": "改为趋势描述，不伪造数字",
-        },
-        {
-            "description": "实时搜索量（无 Brave API Key）",
-            "impact": "medium",
-            "handling": "基于内容样本观察替代",
-        },
-    ]
+    # ── 数据缺口标注 ────────────────────────────────────────────────────────
+    gaps = []
+    if not api_key:
+        gaps.append({
+            "description": "实时搜索数据（无 BRAVE_API_KEY）",
+            "impact":      "high",
+            "handling":    "仅基于预置来源，结论范围受限",
+        })
+    if len(facts) < 10:
+        gaps.append({
+            "description": f"数据量不足（仅 {len(facts)} 条），判断可靠性有限",
+            "impact":      "high",
+            "handling":    "增加数据源 URL 或配置 Brave API",
+        })
 
-    # ── 写出 evidence.json ────────────────────────────────────────────────────
     evidence = {
-        "topic": topic,
+        "topic":        topic,
         "collected_at": today,
-        "source_count": len(set(f["url"] for f in facts)),
-        "facts": facts,
-        "observations": observations[:10],
-        "inferences": [],   # Step 2 (insight-engine) 负责生成
-        "gaps": gaps,
-        "works_cited": works_cited,
+        "source_count": len(works_cited),
+        "facts":        facts,
+        "observations": observations,
+        "inferences":   [],
+        "gaps":         gaps,
+        "works_cited":  works_cited,
     }
 
-    out_path = output_dir / "evidence.json"
-    out_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"  → evidence.json: {len(facts)} facts, {len(observations)} observations, {len(works_cited)} citations")
+    out = output_dir / "evidence.json"
+    out.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(
+        f"  → evidence.json: {len(facts)} facts "
+        f"({len([f for f in facts if _is_data_rich(f['content'])])} data-rich), "
+        f"{len(observations)} observations, {len(works_cited)} citations"
+    )
     return evidence

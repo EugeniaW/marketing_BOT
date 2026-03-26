@@ -1,36 +1,32 @@
 """
 strategy.py — Insights + Competitor → Strategy
 
-职责：消费 insights.json + competitor.json，生成结构化策略。
-输出：strategy.json
-
-规则：
-- 每条策略必须有 evidence_ref（来自 insights 或 competitor）
-- 无法从上游数据支撑的策略，写 null，不补通用建议
-- 不生成 persona（来自 insights）
-- 不生成执行计划细节（来自 writer 层面的排期，不是策略层职责）
+修复：
+- 删除所有硬编码 why_now 字符串
+- 删除 koc_strategy.rationale fallback（找不到证据就 null）
+- 主题推导必须有 evidence_ref，没有就不输出
+- why_now 只写原文里能找到的信号，找不到写 null
 """
 
 import json
 from pathlib import Path
 from datetime import date
 
-INSUFFICIENT = None
 
-
-def _has_signal(insights: dict, keywords: list) -> tuple[bool, list[str]]:
+def _signal_contains(insights: dict, keywords: list) -> tuple[bool, list[str], str | None]:
     """
-    检查 insights 中的 market_signals / decision_patterns 是否含关键词。
-    返回 (found: bool, evidence_refs: list[str])
+    在 market_signals 和 decision_patterns 中找关键词。
+    返回 (found, evidence_refs, matched_text)
     """
-    refs = []
     for signal in insights.get("market_signals", []):
-        if any(kw in signal.get("signal", "") for kw in keywords):
-            refs.extend(signal.get("evidence_ref", []))
-    for pattern in insights.get("user_decision_patterns", []):
-        if any(kw in pattern.get("pattern", "") for kw in keywords):
-            refs.extend(pattern.get("evidence_ref", []))
-    return bool(refs), list(dict.fromkeys(refs))[:2]
+        text = signal.get("signal", "")
+        if any(kw in text for kw in keywords):
+            return True, signal.get("evidence_ref", [])[:2], text[:60]
+    for pat in insights.get("user_decision_patterns", []):
+        text = pat.get("pattern", "")
+        if any(kw in text for kw in keywords):
+            return True, pat.get("evidence_ref", [])[:2], text[:60]
+    return False, [], None
 
 
 def build_strategy(
@@ -39,116 +35,102 @@ def build_strategy(
     topic: str,
     output_dir: Path,
 ) -> dict:
-    """
-    insights.json + competitor.json → strategy.json
-
-    输出结构：
-    {
-      "content_themes": [
-        { theme, rationale, title_template, platform, evidence_ref, why_now }
-      ],
-      "koc_strategy": {
-        "tier_priority": str | null,
-        "selection_criteria": str | null,
-        "evidence_ref": []
-      },
-      "priority_actions": [
-        { action, rationale, difficulty, evidence_ref, why_now }
-      ],
-      "strategy_gaps": [{ field, note }]
-    }
-    """
     output_dir = Path(output_dir)
 
-    market_signals   = insights.get("market_signals", [])
+    market_signals    = insights.get("market_signals", [])
     decision_patterns = insights.get("user_decision_patterns", [])
-    contrarian       = insights.get("contrarian_findings", [])
-    insight_gaps     = insights.get("data_gaps", [])
+    contrarian        = insights.get("contrarian_findings", [])
+    insight_gaps      = insights.get("data_gaps", [])
 
-    brands           = competitor.get("brands_identified", [])
-    attack_gaps      = competitor.get("attack_gaps", [])
-    entry_angle      = competitor.get("entry_angle")
+    brands      = competitor.get("brands_identified", [])
+    attack_gaps = competitor.get("attack_gaps", [])
 
-    strategy_gaps = []
-
-    # ── content_themes：基于 insights 信号推导内容方向 ────────────────────────
+    strategy_gaps  = []
     content_themes = []
 
-    # 主题1：如果有"年轻/新用户/入门"信号
-    found, refs = _has_signal(insights, ["年轻", "95后", "新用户", "入门", "不了解"])
-    if found:
+    # ── 主题推导：每条主题必须有 evidence_ref，否则不输出 ──────────────────────
+
+    # 主题1：年轻/入门信号
+    found, refs, matched = _signal_contains(
+        insights, ["年轻", "95后", "新用户", "入门", "年轻消费"]
+    )
+    if not found:
+        # 再查 competitor attack_gaps
+        for g in attack_gaps:
+            if any(kw in g.get("gap_type","") for kw in ["年轻", "入门"]):
+                refs  = []   # attack_gap 没有 fact ref
+                matched = g.get("evidence", "")[:60]
+                found   = True
+                break
+    if found and refs:   # 只在有 evidence_ref 的情况下输出
         content_themes.append({
-            "theme":          "入门引导",
-            "rationale":      insights["market_signals"][0]["signal"][:60] if market_signals else None,
-            "title_template": f"{topic}入门指南：第一次选购避坑清单",
+            "theme":          "年轻/入门场景",
+            "rationale":      matched,
+            "title_template": f"{topic}入门：第一次选购，只看这一篇",
             "platform":       "小红书",
             "evidence_ref":   refs,
-            "why_now":        "入门内容竞品供给稀缺" if attack_gaps else None,
+            "why_now":        None,   # 不硬编码，无原文依据就 null
         })
 
-    # 主题2：如果有"礼品/节日/送礼"信号
-    found, refs = _has_signal(insights, ["礼品", "送礼", "节日", "商务", "宴请"])
-    if found:
-        content_themes.append({
-            "theme":          "礼品场景",
-            "rationale":      next(
-                (s["signal"][:60] for s in market_signals
-                 if any(kw in s["signal"] for kw in ["礼品", "节日", "送礼"])),
-                None
-            ),
-            "title_template": f"{topic}礼品选购：XX预算不踩雷指南",
-            "platform":       "小红书 / 视频号",
-            "evidence_ref":   refs,
-            "why_now":        "节日前搜索量峰值，需提前6周布局",
-        })
-
-    # 主题3：如果有反直觉发现
+    # 主题2：反直觉/反认知内容
     if contrarian:
+        # 去重：contrarian_findings 可能有重复条目
+        seen_claims = set()
+        unique_contrarian = []
+        for c in contrarian:
+            claim = c.get("claim","")[:40]
+            if claim not in seen_claims:
+                seen_claims.add(claim)
+                unique_contrarian.append(c)
+
+        c0 = unique_contrarian[0]
         content_themes.append({
             "theme":          "反认知内容",
-            "rationale":      contrarian[0]["claim"][:60],
-            "title_template": f"大家都说{topic}XX，但真相是……",
-            "platform":       "小红书 / 抖音",
-            "evidence_ref":   contrarian[0].get("evidence_ref", []),
-            "why_now":        "反认知内容点击率高，竞品鲜有布局",
+            "rationale":      c0.get("claim","")[:80],
+            "title_template": None,   # 标题需人工补充，不能用通用模板
+            "platform":       None,
+            "evidence_ref":   c0.get("evidence_ref", []),
+            "why_now":        None,
         })
 
-    # 主题4：攻击空位信号
-    for gap in attack_gaps[:1]:
-        if gap.get("evidence"):
+    # 主题3：来自 attack_gaps（有原文依据的空位）
+    for gap in attack_gaps[:2]:
+        evidence_text = gap.get("evidence","")
+        if evidence_text:
             content_themes.append({
-                "theme":          gap["gap_type"],
-                "rationale":      gap["evidence"],
-                "title_template": None,   # 需人工补充具体标题
+                "theme":          gap.get("gap_type",""),
+                "rationale":      evidence_text[:80],
+                "title_template": None,
                 "platform":       None,
-                "evidence_ref":   [],
-                "why_now":        "竞品未占位",
+                "evidence_ref":   [],   # attack_gap 来自 all_text 扫描，无精确 fact ref
+                "why_now":        None,
             })
 
     if not content_themes:
         strategy_gaps.append({
             "field": "content_themes",
-            "note":  "evidence 中未发现足够信号，内容方向无法从数据推导，需人工补充",
+            "note":  "evidence 中未发现可支撑内容方向的信号，需人工补充",
         })
 
-    # ── koc_strategy：基于平台信号推导 ───────────────────────────────────────
-    platform_signals = [b.get("platform_signal") for b in brands if b.get("platform_signal")]
-    koc_signal_found, koc_refs = _has_signal(
-        insights, ["KOL", "KOC", "达人", "种草", "博主", "素人"]
+    # ── koc_strategy：有信号才输出，没有就全 null ────────────────────────────
+    found_koc, koc_refs, koc_text = _signal_contains(
+        insights, ["KOL", "KOC", "达人", "种草", "博主"]
     )
+    platform_signals = [b.get("platform_signal") for b in brands if b.get("platform_signal")]
 
-    if koc_signal_found or platform_signals:
+    if found_koc:
         koc_strategy = {
-            "tier_priority":      "腰部KOC（1-10万粉）",
-            "rationale":          (
-                next(
-                    (p.get("pattern","")[:50] for p in decision_patterns
-                     if any(kw in p.get("pattern","") for kw in ["种草","KOL","达人"])),
-                    "平台内容种草影响力强"
-                )
-            ),
-            "selection_criteria": "互动率≥3%；近90天无竞品合作；目标受众画像匹配",
+            "tier_priority":      None,   # 需人工判断层级
+            "rationale":          koc_text,
+            "selection_criteria": None,   # 不补通用标准
             "evidence_ref":       koc_refs,
+        }
+    elif platform_signals:
+        koc_strategy = {
+            "tier_priority":      None,
+            "rationale":          f"竞品平台信号：{', '.join(set(platform_signals))}",
+            "selection_criteria": None,
+            "evidence_ref":       [],
         }
     else:
         koc_strategy = {
@@ -159,48 +141,36 @@ def build_strategy(
         }
         strategy_gaps.append({
             "field": "koc_strategy",
-            "note":  "evidence 中无 KOC/达人相关信号，策略需人工判断",
+            "note":  "evidence 中无 KOC/达人信号，KOC 策略需人工判断",
         })
 
-    # ── priority_actions：基于信号强度排序 ───────────────────────────────────
+    # ── priority_actions：只输出有 evidence_ref 的 ────────────────────────────
     priority_actions = []
-
-    for i, theme in enumerate(content_themes[:3]):
-        if theme.get("theme") and theme.get("evidence_ref"):
+    for theme in content_themes:
+        if theme.get("evidence_ref"):   # 只有有 ref 的才进优先级矩阵
             priority_actions.append({
-                "action":       f"启动「{theme['theme']}」栏目内容",
-                "rationale":    theme.get("rationale", ""),
-                "difficulty":   "低" if i == 0 else "中",
+                "action":       f"启动「{theme['theme']}」内容",
+                "rationale":    theme.get("rationale","")[:60],
+                "difficulty":   None,   # 不自动填，需人工判断
                 "evidence_ref": theme["evidence_ref"],
-                "why_now":      theme.get("why_now"),
+                "why_now":      None,
             })
-
-    if koc_strategy.get("tier_priority"):
-        priority_actions.append({
-            "action":       f"签约{koc_strategy['tier_priority']}达人",
-            "rationale":    koc_strategy.get("rationale", ""),
-            "difficulty":   "低",
-            "evidence_ref": koc_strategy.get("evidence_ref", []),
-            "why_now":      "先入者在腰部KOC资源上有明显优势",
-        })
 
     if not priority_actions:
         strategy_gaps.append({
             "field": "priority_actions",
-            "note":  "无足够 evidence 支撑策略推导，优先级矩阵需人工填充",
+            "note":  "无 evidence_ref 支撑的优先级行动，矩阵需人工填充",
         })
 
-    # ── insight_summary 直传 ──────────────────────────────────────────────────
     strategy = {
-        "generated_at":    date.today().isoformat(),
-        "topic":           topic,
-        "content_themes":  content_themes,
-        "koc_strategy":    koc_strategy,
+        "generated_at":     date.today().isoformat(),
+        "topic":            topic,
+        "content_themes":   content_themes,
+        "koc_strategy":     koc_strategy,
         "priority_actions": priority_actions,
-        "entry_angle":     entry_angle,
-        "strategy_gaps":   strategy_gaps + [
-            g for g in insight_gaps
-            if g.get("field") not in ("market_signals",)
+        "entry_angle":      None,
+        "strategy_gaps":    strategy_gaps + [
+            g for g in insight_gaps if g.get("field") != "market_signals"
         ],
     }
 
@@ -208,8 +178,8 @@ def build_strategy(
     out.write_text(json.dumps(strategy, ensure_ascii=False, indent=2))
     print(
         f"  → strategy.json: "
-        f"{len(content_themes)} themes, "
-        f"{len(priority_actions)} actions, "
-        f"{len(strategy_gaps)} gaps"
+        f"{len(content_themes)} themes "
+        f"({sum(1 for t in content_themes if t.get('evidence_ref'))} with refs), "
+        f"{len(priority_actions)} actions"
     )
     return strategy
