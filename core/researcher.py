@@ -1,128 +1,198 @@
 """
-researcher.py — Agent A: 采集
-负责搜索 + 抓取，返回结构化 raw data
+researcher.py — Step 1: Evidence Collection
+真实抓取公开数据源，三级证据分层输出。
+遵循 skills/pipeline/step1-evidence/SKILL.md 规范。
 """
 
-import os
+import json
+import re
 import time
 import urllib.request
 import urllib.parse
-import json
-import re
+from datetime import date
 from pathlib import Path
 from typing import Optional
 
 
-def brave_search(query: str, count: int = 5) -> list[dict]:
-    """Brave Search API（需要 BRAVE_API_KEY）"""
-    api_key = os.getenv("BRAVE_API_KEY", "")
-    if not api_key:
-        print(f"  [搜索] 无 Brave API Key，跳过: {query}")
-        return []
+# ── 预置可信数据源（一级来源）──────────────────────────────────────────────────
+TRUSTED_SOURCES = {
+    "白酒": [
+        "https://m.cbndata.com/information/295044",
+        "http://www.21jingji.com/article/20250228/herald/3b68217ef12b980e2c4a9c854a2d873e.html",
+    ],
+    "小红书": [
+        "https://xh.newrank.cn/help/z/3161B55CB64C8F2F67CA2FAB5024C986",
+    ],
+    "default": [],
+}
 
+
+def web_fetch(url: str, max_chars: int = 6000) -> tuple[str, bool]:
+    """
+    抓取网页内容。
+    返回: (text, success)
+    """
+    try:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (compatible; MarketingResearchBot/2.0)",
+            "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": "zh-CN,zh;q=0.9",
+        })
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            # 清除脚本/样式/标签
+            raw = re.sub(r"<script[^>]*>.*?</script>", "", raw, flags=re.DOTALL | re.IGNORECASE)
+            raw = re.sub(r"<style[^>]*>.*?</style>",   "", raw, flags=re.DOTALL | re.IGNORECASE)
+            raw = re.sub(r"<[^>]+>", " ", raw)
+            raw = re.sub(r"\s+", " ", raw).strip()
+            return raw[:max_chars], True
+    except Exception as e:
+        return f"[抓取失败: {e}]", False
+
+
+def brave_search(query: str, api_key: str, count: int = 5) -> list[dict]:
+    """Brave Search API（需要 BRAVE_API_KEY）"""
     url = "https://api.search.brave.com/res/v1/web/search?" + urllib.parse.urlencode({
-        "q": query,
-        "count": count,
-        "country": "CN",
-        "search_lang": "zh-hans",
+        "q": query, "count": count, "country": "CN", "search_lang": "zh-hans",
     })
     req = urllib.request.Request(url, headers={
         "Accept": "application/json",
-        "Accept-Encoding": "gzip",
         "X-Subscription-Token": api_key,
     })
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read())
-            results = data.get("web", {}).get("results", [])
-            return [{"title": r.get("title"), "url": r.get("url"), "snippet": r.get("description", "")}
-                    for r in results]
+            return data.get("web", {}).get("results", [])
     except Exception as e:
-        print(f"  [搜索] Brave API 失败: {e}")
+        print(f"  [Brave Search] 失败: {e}")
         return []
 
 
-def web_fetch(url: str, max_chars: int = 8000) -> str:
-    """抓取网页文本内容"""
-    try:
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0 (compatible; MarketingBot/1.0)"
-        })
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            raw = resp.read()
-            # 简单 HTML 清理
-            text = raw.decode("utf-8", errors="replace")
-            text = re.sub(r"<script[^>]*>.*?</script>", "", text, flags=re.DOTALL)
-            text = re.sub(r"<style[^>]*>.*?</style>", "", text, flags=re.DOTALL)
-            text = re.sub(r"<[^>]+>", " ", text)
-            text = re.sub(r"\s+", " ", text).strip()
-            return text[:max_chars]
-    except Exception as e:
-        return f"[抓取失败: {e}]"
-
-
-def research(keyword: str, output_dir: Path, angles: list[str] = None) -> dict:
+def collect_evidence(
+    topic: str,
+    output_dir: Path,
+    api_key: Optional[str] = None,
+    extra_urls: Optional[list[str]] = None,
+) -> dict:
     """
-    主采集函数
-    返回: {"sources": [...], "raw_texts": [...], "summary": str}
-    """
-    if angles is None:
-        angles = [
-            f"{keyword} 市场规模 2025",
-            f"{keyword} 竞品分析",
-            f"{keyword} 用户痛点",
-            f"{keyword} 营销策略",
-            f"{keyword} 行业报告",
-        ]
+    主采集函数 — 对应 step1-evidence 流程。
 
+    输出格式遵循 insight-schema.json：
+    {
+      "facts": [{ content, evidence_level, source_note, url, access_date, confidence }],
+      "observations": [...],
+      "inferences": [...],
+      "gaps": [...],
+      "works_cited": [...]
+    }
+    """
+    output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    raw_dir = output_dir / "raw"
-    raw_dir.mkdir(exist_ok=True)
+    today = date.today().isoformat()
 
-    all_sources = []
-    all_texts = []
+    facts: list[dict] = []
+    observations: list[dict] = []
+    works_cited: list[str] = []
 
-    print(f"\n🔍 开始采集: {keyword}")
-    print(f"   研究角度: {len(angles)} 个")
+    print(f"\n[Step 1] Evidence collection: {topic}")
 
-    for i, query in enumerate(angles, 1):
-        print(f"\n  [{i}/{len(angles)}] 搜索: {query}")
-        results = brave_search(query, count=3)
+    # ── Phase A: 抓取预置来源 ─────────────────────────────────────────────────
+    urls_to_fetch = list(TRUSTED_SOURCES.get(topic, TRUSTED_SOURCES["default"]))
+    if extra_urls:
+        urls_to_fetch.extend(extra_urls)
 
-        if not results:
-            # 无 API Key 时用预设参考 URL
-            print(f"  → 使用知识库兜底")
-            all_texts.append(f"# {query}\n[知识库数据，无实时搜索]")
+    for url in urls_to_fetch:
+        print(f"  fetch: {url[:70]}...")
+        text, ok = web_fetch(url)
+        if not ok:
+            print(f"  → 失败，跳过")
             continue
 
-        for r in results:
-            print(f"  → {r['title'][:50]}...")
-            url = r["url"]
-            snippet = r.get("snippet", "")
+        # 从抓取文本中提取数字型事实（简单规则）
+        number_facts = re.findall(r"[^\n。]{5,60}[\d]+[%亿万元千KL]+[^\n。]{0,40}", text)
+        for raw in number_facts[:5]:
+            raw = raw.strip()
+            if len(raw) < 10:
+                continue
+            facts.append({
+                "content": raw,
+                "evidence_level": "direct",
+                "source_note": url.split("/")[2],   # domain
+                "url": url,
+                "access_date": today,
+                "confidence": "high",
+            })
 
-            # 保存原始摘要
-            text = f"# {r['title']}\nURL: {url}\n\n{snippet}"
+        # 剩余内容作为观察
+        observations.append({
+            "content": text[:300],
+            "evidence_level": "observed",
+            "source_note": url.split("/")[2],
+            "url": url,
+            "access_date": today,
+            "confidence": "medium",
+        })
 
-            # 深度抓取（前2条）
-            if results.index(r) < 2:
-                fetched = web_fetch(url)
-                if not fetched.startswith("[抓取失败"):
-                    text += f"\n\n## 全文摘要\n{fetched[:3000]}"
+        cite_num = len(works_cited) + 1
+        domain = url.split("/")[2]
+        works_cited.append(f"[{cite_num}]. {domain}. 公开报道. {domain}, 访问日期: {today}, {url}")
+        time.sleep(0.5)
 
-            slug = re.sub(r"[^\w]", "_", url[:50])
-            (raw_dir / f"{slug}.md").write_text(text, encoding="utf-8")
+    # ── Phase B: Brave Search（有 API Key 时）──────────────────────────────────
+    if api_key:
+        queries = [
+            f"{topic} 市场规模 2025 数据",
+            f"{topic} 小红书 营销趋势",
+            f"{topic} 竞品分析",
+        ]
+        for q in queries:
+            print(f"  search: {q}")
+            results = brave_search(q, api_key, count=3)
+            for r in results[:2]:
+                url = r.get("url", "")
+                snippet = r.get("description", r.get("snippet", ""))
+                if snippet:
+                    facts.append({
+                        "content": snippet[:200],
+                        "evidence_level": "direct",
+                        "source_note": r.get("title", "")[:40],
+                        "url": url,
+                        "access_date": today,
+                        "confidence": "high",
+                    })
+                    cite_num = len(works_cited) + 1
+                    works_cited.append(
+                        f"[{cite_num}]. {r.get('title','')[:40]}. 搜索结果, 访问日期: {today}, {url}"
+                    )
+            time.sleep(0.3)
 
-            all_sources.append({"title": r["title"], "url": url, "query": query})
-            all_texts.append(text)
-            time.sleep(0.5)  # 避免请求过快
+    # ── Phase C: 标注数据缺口 ──────────────────────────────────────────────────
+    gaps = [
+        {
+            "description": f"{topic} 平台精确互动率均值",
+            "impact": "medium",
+            "handling": "改为趋势描述，不伪造数字",
+        },
+        {
+            "description": "实时搜索量（无 Brave API Key）",
+            "impact": "medium",
+            "handling": "基于内容样本观察替代",
+        },
+    ]
 
-    # 保存 sources.txt
-    sources_txt = "\n".join(f"- {s['title']}\n  {s['url']}" for s in all_sources)
-    (output_dir / "sources.txt").write_text(sources_txt, encoding="utf-8")
-
-    print(f"\n✅ 采集完成: {len(all_sources)} 个来源，{len(all_texts)} 段内容")
-    return {
-        "sources": all_sources,
-        "raw_texts": all_texts,
-        "source_count": len(all_sources),
+    # ── 写出 evidence.json ────────────────────────────────────────────────────
+    evidence = {
+        "topic": topic,
+        "collected_at": today,
+        "source_count": len(set(f["url"] for f in facts)),
+        "facts": facts,
+        "observations": observations[:10],
+        "inferences": [],   # Step 2 (insight-engine) 负责生成
+        "gaps": gaps,
+        "works_cited": works_cited,
     }
+
+    out_path = output_dir / "evidence.json"
+    out_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"  → evidence.json: {len(facts)} facts, {len(observations)} observations, {len(works_cited)} citations")
+    return evidence

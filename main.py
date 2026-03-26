@@ -1,95 +1,131 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
-marketing_BOT — CLI 入口
+marketing_BOT — CLI Pipeline Runner
+7步研究报告流水线：证据采集 → 报告JSON生成 → PDF渲染 → 质量审查
+
 用法:
-    python main.py "AI写作工具"
-    python main.py "白酒品牌" --no-pdf
-    python main.py "竞品分析关键词" --output ./my-reports
+    python main.py "白酒品牌"
+    python main.py "小红书咖啡营销" --platform "小红书"
+    python main.py "新能源汽车" --no-pdf --output ./reports
+    python main.py "AI写作工具" --urls https://example.com/report
 """
 
 import argparse
+import os
 import sys
 from datetime import date
 from pathlib import Path
 
-from core.researcher import research
-from core.writer import generate_report
-from core.reviewer import review, auto_fix_suggestions
-from core.pdf_generator import generate as generate_pdf
 
+def run(
+    topic: str,
+    output_base: Path,
+    platform: str = "小红书 / 抖音",
+    skip_pdf: bool = False,
+    extra_urls: list = None,
+):
+    from core.researcher import collect_evidence
+    from core.writer import generate_report_json
+    from core.reviewer import review
+    from core.pdf_generator import generate as generate_pdf
 
-def run(keyword: str, output_base: Path, skip_pdf: bool = False):
+    api_key = os.getenv("BRAVE_API_KEY")
+
     print(f"\n{'='*60}")
-    print(f"  🤖 marketing_BOT — Deep Research")
-    print(f"  关键词: {keyword}")
+    print(f"  marketing_BOT — Research Pipeline")
+    print(f"  Topic : {topic}")
+    print(f"  Search: {'Brave API' if api_key else '预置来源 (no BRAVE_API_KEY)'}")
     print(f"{'='*60}")
 
-    # 输出目录：research-{keyword}-{date}/
-    safe_kw = keyword.replace(" ", "_").replace("/", "_")[:30]
-    output_dir = output_base / f"research-{safe_kw}-{date.today()}"
+    # 输出目录
+    safe = topic.replace(" ", "_").replace("/", "_")[:30]
+    output_dir = output_base / f"research-{safe}-{date.today()}"
     output_dir.mkdir(parents=True, exist_ok=True)
-    print(f"\n📁 输出目录: {output_dir}")
+    print(f"\n  Output: {output_dir}\n")
 
-    # ── Agent A: 采集 ──────────────────────────────────────────
-    research_data = research(keyword, output_dir)
+    # ── Step 1: 证据采集 ──────────────────────────────────────────────────────
+    evidence = collect_evidence(
+        topic=topic,
+        output_dir=output_dir,
+        api_key=api_key,
+        extra_urls=extra_urls,
+    )
 
-    # ── Agent B: 写作 ──────────────────────────────────────────
-    report_path = generate_report(keyword, research_data, output_dir)
+    # ── Step 4: 生成 report.json ──────────────────────────────────────────────
+    report = generate_report_json(
+        topic=topic,
+        evidence=evidence,
+        output_dir=output_dir,
+        platform=platform,
+    )
 
-    # ── Agent C: 审查 ──────────────────────────────────────────
-    result = review(report_path)
+    report_json = output_dir / "report.json"
 
-    if result["issues"]:
-        suggestions = auto_fix_suggestions(result["issues"])
-        print("\n  💡 修复建议:")
-        for s in suggestions:
-            print(f"    → {s}")
-
-    # ── PDF 生成 ───────────────────────────────────────────────
+    # ── Step 6: 渲染 PDF ──────────────────────────────────────────────────────
     pdf_path = None
     if not skip_pdf:
-        print("\n📄 生成 PDF...")
-        pdf_path = generate_pdf(report_path)
+        pdf_path = generate_pdf(report_json, output_dir / "report.pdf")
 
-    # ── 完成 ───────────────────────────────────────────────────
+    # ── Step 7: 质量审查 ──────────────────────────────────────────────────────
+    result = review(report_json)
+
+    # ── 结果摘要 ──────────────────────────────────────────────────────────────
     print(f"\n{'='*60}")
-    print(f"  ✅ 完成!")
-    print(f"  📝 报告: {report_path}")
+    print(f"  Done.")
+    print(f"  evidence.json  : {output_dir / 'evidence.json'}")
+    print(f"  report.json    : {report_json}")
     if pdf_path:
-        print(f"  📄 PDF:  {pdf_path}")
-    print(f"  📊 质量得分: {result['score']}/100")
+        print(f"  report.pdf     : {pdf_path}")
+    print(f"\n  Content score  : {result['content_score']}/100")
+    print(f"  Visual score   : {result['visual_score']}/6")
+    print(f"  Status         : {'PASS' if result['passed'] else 'NEEDS REVIEW'}")
+    if result.get("suggestions"):
+        print(f"\n  Issues to fix:")
+        for s in result["suggestions"][:5]:
+            print(f"    · {s}")
     print(f"{'='*60}\n")
 
-    return {"report": str(report_path), "pdf": pdf_path, "score": result["score"]}
+    return {
+        "evidence": str(output_dir / "evidence.json"),
+        "report_json": str(report_json),
+        "report_pdf": pdf_path,
+        "content_score": result["content_score"],
+        "visual_score": result["visual_score"],
+        "passed": result["passed"],
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="marketing_BOT — AI驱动竞品调研报告生成器",
+        description="marketing_BOT — AI-driven marketing research pipeline",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-示例:
-  python main.py "AI写作工具"
-  python main.py "新能源汽车" --no-pdf
-  python main.py "咖啡品牌" --output ./reports
+Examples:
+  python main.py "白酒品牌"
+  python main.py "小红书咖啡" --platform "小红书"
+  python main.py "新能源汽车" --no-pdf --output ./reports
+  python main.py "AI写作工具" --urls https://example.com/data
 
-环境变量:
-  BRAVE_API_KEY    Brave Search API Key（用于真实搜索，不配置则使用知识库）
-  TELEGRAM_TOKEN   Telegram Bot Token（bot.py 使用）
-  TELEGRAM_CHAT_ID 接收报告的 Chat ID
-        """
+Environment:
+  BRAVE_API_KEY    Brave Search API key (optional; enables real-time search)
+  TELEGRAM_TOKEN   Telegram bot token (for bot.py)
+  TELEGRAM_CHAT_ID Telegram chat ID to deliver reports
+        """,
     )
-    parser.add_argument("keyword", help="调研关键词，如 'AI写作工具'")
-    parser.add_argument("--output", default="./research", help="报告输出目录（默认 ./research）")
-    parser.add_argument("--no-pdf", action="store_true", help="跳过 PDF 生成")
+    parser.add_argument("topic", help="Research topic, e.g. '白酒品牌小红书营销'")
+    parser.add_argument("--platform", default="小红书 / 抖音", help="Target platform(s)")
+    parser.add_argument("--output", default="./research", help="Output directory (default: ./research)")
+    parser.add_argument("--no-pdf", action="store_true", help="Skip PDF rendering")
+    parser.add_argument("--urls", nargs="*", help="Additional URLs to fetch as evidence")
 
     args = parser.parse_args()
 
     run(
-        keyword=args.keyword,
+        topic=args.topic,
         output_base=Path(args.output),
+        platform=args.platform,
         skip_pdf=args.no_pdf,
+        extra_urls=args.urls,
     )
 
 
