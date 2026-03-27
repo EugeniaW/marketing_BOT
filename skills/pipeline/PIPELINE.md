@@ -1,108 +1,163 @@
 # Research → Report Pipeline
 
-研究主题进来，PDF 出去。7步，每步一个 JSON，最终合并渲染。
+研究主题进来，PDF 出去。7步顺序执行，每步产出一个 JSON，最终渲染为 PDF。
 
 ---
 
 ## 快速开始
 
-用户说「做一份 [主题] 的营销研究报告」→ 从 Step 1 开始顺序执行。
-
 ```
-输入：研究主题（如"小红书咖啡品牌营销"）
-输出：report.pdf（4页，含 Works Cited）
-```
-
----
-
-## 流程图
-
-```
-[主题]
-  │
-  ▼ Step 1 · step1-evidence
-  evidence.json  ← 真实搜索3+来源，三级证据分层，Works Cited
-  │
-  ▼ Step 2 · step2-insight
-  insights.json  ← 4个必答问题 + ≥3条反共识判断
-  │
-  ▼ Step 3 · step3-competitor
-  competitor.json ← 四项强制：心智图/打法矩阵/空位/切入口，≥5家
-  │
-  ▼ Step 4 · step4-strategy
-  report.json    ← 合并前三步，输出完整报告 JSON（见 report-schema.json）
-  │
-  ▼ Step 5 · step5-methodology
-  （填充 report.json 中的 methodology_note + works_cited）
-  │
-  ▼ Step 6 · render-report
-  report.html → report.pdf  ← Playwright Chromium 渲染
-  │
-  ▼ Step 7 · review-report
-  评分 + 修复清单  ← 内容100分 + 视觉6项
+触发词：「做一份 [主题] 的营销研究报告」
+入口：main.py "<主题>"
+输出：research/<主题>-<YYYY-MM-DD>/report.pdf
 ```
 
 ---
 
-## 各步骤 I/O
+## 数据流
 
-| Step | 输入 | 输出 | Schema |
-|------|------|------|--------|
-| 1 | 研究主题 | `evidence.json` | `step1-evidence/` |
-| 2 | `evidence.json` | `insights.json` | `step2-insight/references/insight-schema.json` |
-| 3 | `evidence.json` + `insights.json` | `competitor.json` | `step3-competitor/references/competitor-schema.json` |
-| 4 | 前三步全部 | `report.json` | `assets/report-kit/references/report-schema.json` |
-| 5 | `report.json` | 填充 `methodology_note` + `works_cited` | `step5-methodology/references/methodology-schema.json` |
-| 6 | `report.json` | `report.html` + `report.pdf` | `assets/report-kit/assets/report_template.html` |
-| 7 | `report.pdf` | 评分 + 修复清单 | — |
+```
+主题字符串
+  │
+  ├─[Step 1]─▶ evidence.json       从真实来源采集事实
+  │
+  ├─[Step 2]─▶ insights.json       从 evidence 提炼洞察（禁止写策略）
+  │
+  ├─[Step 3]─▶ competitor.json     从 evidence+insights 拆解竞品营销打法
+  │
+  ├─[Step 4]─▶ strategy.json       从前三步合成可执行策略
+  │
+  ├─[Step 5]─▶ report.json         合并 strategy+evidence，填充完整报告
+  │                                 （含 methodology_note + works_cited）
+  ├─[Step 6]─▶ report.html         渲染 HTML 中间产物
+  │         ─▶ report.pdf          最终交付 PDF
+  │
+  └─[Step 7]─▶ review_result.json  评分 + 修复清单
+```
+
+---
+
+## 各步骤 I/O 与职责
+
+| Step | 名称 | 输入 | 输出 | 核心职责 |
+|------|------|------|------|---------|
+| 1 | `step1-evidence` | 研究主题 | `evidence.json` | 抓取真实来源，三级事实分层（数据型/信号型/观察型） |
+| 2 | `step2-insight` | `evidence.json` | `insights.json` | 提炼市场信号、用户决策模式、反共识判断 |
+| 3 | `step3-competitor` | `evidence.json` + `insights.json` | `competitor.json` | 拆解竞品营销打法，输出四项结构化分析 |
+| 4 | `step4-strategy` | 前三步全部 | `strategy.json` | 生成内容主题、优先级矩阵、执行计划 |
+| 5 | `step5-methodology` | `strategy.json` + `evidence.json` | `report.json` | 汇编完整报告 JSON（含 methodology_note + works_cited） |
+| 6 | `render-report` | `report.json` | `report.html` + `report.pdf` | Playwright Chromium 渲染 PDF |
+| 7 | `review-report` | `report.json` | `review_result.json` | 评分 + 生成修复清单 |
+
+> Schema 参考：`skills/assets/report-kit/references/report-schema.json` v4.1
+
+---
+
+## 硬约束
+
+每条约束标注所在步骤和涉及的 JSON 字段，违反即评分失败。
+
+### Step 1 · 证据采集
+
+| 约束 | 字段 |
+|------|------|
+| 必须先调用 web_fetch / web_search，禁止从训练知识生成数字 | — |
+| 每条 fact 必须有 `url` + `access_date` | `evidence[].url`, `.access_date` |
+| 直接引用（exact quote）须注明来源，不得改写为间接陈述 | `evidence[].quote` |
+
+### Step 2 · 洞察提炼
+
+| 约束 | 字段 |
+|------|------|
+| 只输出洞察，禁止写策略建议 | `insights.market_signals`, `.decision_patterns`, `.contrarian` |
+| 反共识判断 ≥ 1 条（尽量 ≥ 3 条） | `insights.contrarian[]` |
+| 数据缺口必须明确标注，不得补猜测 | `insights.data_gaps[]` |
+
+### Step 3 · 竞品分析
+
+| 约束 | 字段 |
+|------|------|
+| 竞品 ≥ 3 家（最优 ≥ 5 家） | `competitor.brands[]` |
+| 只分析内容营销打法，禁止功能参数 / 定价 / 月活数据 | `brands[].strategy` |
+| 四项强制输出，缺一不合格 | `.brands[]` + `.attack_gaps[]` |
+| 竞品 strategy 字段各家不得完全相同（共现噪声需拆分） | `brands[].strategy` |
+
+**四项强制清单：**
+1. 各品牌内容打法（`brands[].strategy`）
+2. 有效动作（`brands[].effective_move`）
+3. 不建议照搬（`brands[].avoid_copying`）
+4. 可攻击空位（`attack_gaps[]`）
+
+### Step 4 · 策略
+
+| 约束 | 字段 |
+|------|------|
+| 每条优先级行动必须有 `evidence_link`（关联 evidence.json 事实）| `strategy.priority_actions[].evidence_link` |
+| 每条行动必须有 `why_now`（时机判断，非空话）| `strategy.priority_actions[].why_now` |
+| 内容主题 ≥ 3 个，每个有 `title_template` | `strategy.content_themes[].title_template` |
+
+### Step 5 · 报告汇编
+
+| 约束 | 字段 |
+|------|------|
+| `methodology_note` ≥ 100 字，含来源说明和数据缺口 | `report.methodology_note` |
+| `works_cited` ≥ 3 条，含有效 URL | `report.works_cited[]` |
+| 9章全部输出，不跳过 | `executive_summary` 到 `final_conclusion` |
+
+### 全局约束
+
+| 约束 |
+|------|
+| 无来源的精确数字改为趋势描述（或标注「知识库推断」） |
+| 禁止保留 `[需补充]` 占位符出现在最终 report.json |
+| 字段内容不得因截断而产生残句 |
 
 ---
 
 ## 渲染命令
 
 ```bash
+# 完整流程（推荐）
+python3 main.py "<主题>" --platform "<平台>" --output ./research
+
+# 仅重新渲染 PDF（已有 report.json 时）
 python3 skills/assets/report-kit/scripts/export_pdf.py \
-  research/<topic>/report.json \
-  research/<topic>/report.pdf \
+  research/<主题>/report.json \
+  research/<主题>/report.pdf \
   --scale 0.82
 ```
 
 ---
 
-## 硬约束（不可违反）
+## 质检通过标准（Step 7）
 
-| 层级 | 约束 |
-|------|------|
-| Step 1 | 必须先 web_fetch/web_search，禁止从知识库生成数字 |
-| Step 1 | 每条 fact 必须有 url + access_date |
-| Step 2 | 只输出洞察，禁止写策略 |
-| Step 3 | 竞品≥5家；只分析营销打法，禁止功能/定价/月活 |
-| Step 3 | 四项输出（心智/打法/空位/切入口）缺一不合格 |
-| Step 4 | 策略每条必须有 evidence_link（关联到 evidence.json） |
-| Step 5 | 三模块（方法/置信度/风险）缺一不合格 |
-| All | 报告9章强制输出，不跳过 |
-| All | 无来源的精确数字改为趋势描述 |
+```
+content_score ≥ 70  AND  cq_errors = 0  AND  visual_passed ≥ 4
+```
+
+| 指标 | 说明 | 通过门槛 |
+|------|------|---------|
+| `content_score` | 5维度各20分，共100分 | ≥ 70 |
+| `cq_errors` | 错误级内容质量问题（CQ2/CQ3/CQ6）| = 0 |
+| `visual_passed` | V1–V6 视觉检查通过项数 | ≥ 4 |
+
+> 评分细则：`skills/pipeline/review-report/references/scoring-rubric.md`
 
 ---
 
-## 文件命名约定
+## 输出目录结构
 
 ```
 research/
 └── research-{主题}-{YYYY-MM-DD}/
-    ├── evidence.json
-    ├── insights.json
-    ├── competitor.json
-    ├── report.json        ← Step 4/5 最终合并
-    ├── report.html        ← Step 6 渲染产物
-    └── report.pdf         ← 最终交付物
+    ├── evidence.json          Step 1 输出
+    ├── insights.json          Step 2 输出
+    ├── competitor.json        Step 3 输出
+    ├── strategy.json          Step 4 输出
+    ├── report.json            Step 5 输出（最终报告数据）
+    ├── report.html            Step 6 中间产物
+    ├── report.pdf             Step 6 最终交付物
+    └── review_result.json     Step 7 输出
 ```
 
----
-
-## 质检标准（Step 7 通过门槛）
-
-- 内容分 ≥ 70/100
-- 视觉通过 ≥ 4/6 项
-- 无 `{{placeholder}}` 残留
-- Works Cited ≥ 3 条且有 URL
+> `research/` 目录不进入 Git（`.gitignore` 已配置）。
