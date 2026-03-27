@@ -21,13 +21,13 @@ AI-driven marketing research pipeline. Give it a topic, get a structured 4-page 
 ```
 Topic
   │
-  ▼  step1-evidence     Search real sources → 3-tier evidence + Works Cited
-  ▼  step2-insight      4 mandatory questions per persona + ≥3 contrarian insights
-  ▼  step3-competitor   Mindshare map / tactics matrix / attack gaps / entry angle
-  ▼  step4-strategy     Content columns + KOC strategy + priority matrix + 7-day plan
-  ▼  step5-methodology  Method note + confidence table + risk boundaries
-  ▼  render-report      JSON → HTML → Playwright PDF (4 pages)
-  ▼  review-report      Content score (100pt) + visual audit (6 items)
+  ▼  evidence-collector     Search real sources → 3-tier evidence + Works Cited
+  ▼  insight-analyst      4 mandatory questions per persona + ≥3 contrarian insights
+  ▼  competitor-analyst   Mindshare map / tactics matrix / attack gaps / entry angle
+  ▼  strategy-planner     Content columns + KOC strategy + priority matrix + 7-day plan
+  ▼  methodology-writer  Method note + confidence table + risk boundaries
+  ▼  pdf-renderer      JSON → HTML → Playwright PDF (4 pages)
+  ▼  quality-reviewer      Content score (100pt) + visual audit (6 items)
 ```
 
 Full spec: [`skills/pipeline/PIPELINE.md`](skills/pipeline/PIPELINE.md)
@@ -41,15 +41,15 @@ skills/
 ├── README.md                     Layer index
 ├── pipeline/
 │   ├── PIPELINE.md               Master flow doc (I/O, constraints, quality gates)
-│   ├── step1-evidence/           + data-sources.md (vetted source list)
-│   ├── step2-insight/            + insight-schema.json
-│   ├── step3-competitor/         + competitor-schema.json
-│   ├── step4-strategy/           + strategy-schema.json
-│   ├── step5-methodology/        + methodology-schema.json
-│   ├── render-report/            + render-checklist.md
-│   └── review-report/            + scoring-rubric.md
+│   ├── evidence-collector/           + data-sources.md (vetted source list)
+│   ├── insight-analyst/            + insight-schema.json
+│   ├── competitor-analyst/         + competitor-schema.json
+│   ├── strategy-planner/           + strategy-schema.json
+│   ├── methodology-writer/        + methodology-schema.json
+│   ├── pdf-renderer/            + render-checklist.md
+│   └── quality-reviewer/            + scoring-rubric.md
 ├── tools/
-│   └── content-column-planner/   Standalone: topic → column playbook
+│   └── content-planner/   Standalone: topic → column playbook
 └── assets/report-kit/
     ├── assets/report_template.html   4-page HTML template
     ├── scripts/export_pdf.py         JSON/HTML → Playwright PDF

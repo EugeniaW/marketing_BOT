@@ -1,0 +1,87 @@
+{
+  "$schema": "strategy-schema v1.0",
+  "_note": "Step 4 输出格式。输入：evidence.json + insights.json + competitor.json；输出：report.json（完整，可直接送 pdf-renderer）",
+  "_important": "每条策略必须有 evidence_link（关联到 evidence.json 的具体 fact），禁止凭空生成策略",
+
+  "content_opportunities": {
+    "themes": [
+      {
+        "theme": "栏目名（≤10字）",
+        "need": "用户需求/场景（≤20字）",
+        "platform": "适合平台",
+        "format": "内容形式",
+        "title_template": "可直接用的标题公式（含数字/疑问/反差结构）",
+        "success_signal": "成功信号——什么指标说明方向对了（≤25字）",
+        "evidence_link": "来自 evidence.json 哪条 fact（如 facts[2]）",
+        "why_now": "为什么现在做这个方向（时机判断，≤25字）"
+      }
+    ],
+    "_themes_rule": "必须3条；title_template 要能直接用，不是方向描述",
+
+    "viral_patterns": {
+      "high_click_title": "高点击标题公式（≤30字，含具体句式）",
+      "high_save_structure": "高收藏内容结构（≤30字）",
+      "high_conversion_structure": "高转化内容结构（≤30字）"
+    },
+    "blue_ocean_angles": [
+      "蓝海切口（≤30字/条，说明竞品为何未占）"
+    ]
+  },
+
+  "creator_strategy": {
+    "rows": [
+      {
+        "type": "达人类型（头部/腰部KOC/素人）",
+        "size": "粉丝量级",
+        "goal": "合作目标（≤20字）",
+        "cooperation": "合作方式（≤20字，具体到产出物）",
+        "budget": "预算区间（含单位）",
+        "selection_criteria": "筛选标准（≤30字，如互动率/粉丝画像/近期内容方向）"
+      }
+    ],
+    "_rows_rule": "必须3条：头部/腰部/素人；selection_criteria 不能只写'高互动率'",
+    "suggestions": [
+      "执行建议（≤35字/条，具体可操作，含筛选标准或排除条件）"
+    ]
+  },
+
+  "priority_matrix": [
+    {
+      "action": "策略动作（≤20字）",
+      "impact": "预期效果（≤25字，具体可量化）",
+      "difficulty": "低/中/高",
+      "budget": "预算估算",
+      "priority": "P1/P2/P3",
+      "note": "备注（≤20字）",
+      "evidence_link": "关联 evidence.json 中的证据（必填）",
+      "why_now": "时机判断（≤20字）"
+    }
+  ],
+  "_matrix_rule": "必须4条；P1≥2条；evidence_link 和 why_now 均为必填",
+
+  "execution_plan": {
+    "_rule": "每条必须是具体产出物，不是方向或计划。如'输出3篇KOC brief'而非'规划内容方向'",
+    "day_1_3": ["具体产出物（≤25字/条）x3"],
+    "day_4_7": ["具体产出物（≤25字/条）x3"],
+    "ongoing": ["持续动作（≤25字/条）x3，含频率"]
+  },
+
+  "kpis": [
+    {
+      "name": "指标名称",
+      "definition": "精确定义（≤25字，含计算方式）",
+      "target": "目标值（含基准参照，如'高于行业均值3%'）",
+      "cycle": "复盘周期",
+      "adjustment": "未达目标的具体调整动作（≤20字）"
+    }
+  ],
+  "_kpis_rule": "必须3条，覆盖：内容层指标/传播层指标/转化层指标",
+
+  "final_conclusion": {
+    "top_1": "最优先动作（≤30字，含原因）",
+    "top_2": "第二优先（≤30字）",
+    "top_3": "第三优先（≤30字）",
+    "avoid_1": "暂不建议（≤30字，必须说明原因）",
+    "avoid_2": "另一项不建议（≤30字，原因）"
+  }
+}

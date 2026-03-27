@@ -1,6 +1,6 @@
 {
   "$schema": "report-schema v4.1",
-  "_note": "完整 report.json 字段定义。Step 4 输出此格式，render-report 直接消费。",
+  "_note": "完整 report.json 字段定义。Step 4 输出此格式，pdf-renderer 直接消费。",
 
   "title": "string — 报告标题（≤20字）",
   "subtitle": "string — 核心结论句（≤40字，是判断不是描述）",

@@ -17,13 +17,13 @@ skills/
 
 | 步骤 | Skill | 职责 | 输出 |
 |------|-------|------|------|
-| Step 1 | `step1-evidence` | 搜索真实数据 → 三级证据分层 | `evidence.json` |
-| Step 2 | `step2-insight` | 4个必答问题 + 反共识判断 | `insights.json` |
-| Step 3 | `step3-competitor` | 竞品战场图（四项强制输出） | `competitor.json` |
-| Step 4 | `step4-strategy` | 策略矩阵 + KPI + 执行计划 | `strategy.json` |
-| Step 5 | `step5-methodology` | 方法说明 + 置信度 + 风险边界 | `methodology.json` |
-| Step 6 | `render-report` | JSON → HTML → Playwright PDF | `report.pdf` |
-| Step 7 | `review-report` | 内容(100分) + 视觉(6项) 质检 | 评分+修复清单 |
+| Step 1 | `evidence-collector` | 搜索真实数据 → 三级证据分层 | `evidence.json` |
+| Step 2 | `insight-analyst` | 4个必答问题 + 反共识判断 | `insights.json` |
+| Step 3 | `competitor-analyst` | 竞品战场图（四项强制输出） | `competitor.json` |
+| Step 4 | `strategy-planner` | 策略矩阵 + KPI + 执行计划 | `strategy.json` |
+| Step 5 | `methodology-writer` | 方法说明 + 置信度 + 风险边界 | `methodology.json` |
+| Step 6 | `pdf-renderer` | JSON → HTML → Playwright PDF | `report.pdf` |
+| Step 7 | `quality-reviewer` | 内容(100分) + 视觉(6项) 质检 | 评分+修复清单 |
 
 **触发方式：** 说 "Step N" 或 "做报告 [主题]"，agent 从 Step 1 开始顺序执行。
 
@@ -33,13 +33,13 @@ skills/
 
 | Skill | 职责 | 触发词 |
 |-------|------|--------|
-| `content-column-planner` | 内容方向升级为可执行栏目（标题模板+结构+成功信号） | 内容规划 / 栏目策略 / 内容日历 |
+| `content-planner` | 内容方向升级为可执行栏目（标题模板+结构+成功信号） | 内容规划 / 栏目策略 / 内容日历 |
 
 ---
 
 ## assets/report-kit — 渲染核心资产
 
-不是 Skill，是被 `render-report` 调用的核心文件。**不单独触发。**
+不是 Skill，是被 `pdf-renderer` 调用的核心文件。**不单独触发。**
 
 ```
 assets/report-kit/
@@ -57,4 +57,4 @@ assets/report-kit/
 
 - `pipeline` 各步骤**禁止横向依赖**（step2 不调用 step3 的逻辑）
 - `tools` 完全独立，可在pipeline任意步骤之后或之外使用
-- `assets` 只被 `render-report` 调用，不直接暴露给用户
+- `assets` 只被 `pdf-renderer` 调用，不直接暴露给用户

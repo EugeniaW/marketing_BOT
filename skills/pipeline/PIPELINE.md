@@ -41,13 +41,13 @@
 
 | Step | 名称 | 输入 | 输出 | 核心职责 |
 |------|------|------|------|---------|
-| 1 | `step1-evidence` | 研究主题 | `evidence.json` | 抓取真实来源，三级事实分层（数据型/信号型/观察型） |
-| 2 | `step2-insight` | `evidence.json` | `insights.json` | 提炼市场信号、用户决策模式、反共识判断 |
-| 3 | `step3-competitor` | `evidence.json` + `insights.json` | `competitor.json` | 拆解竞品营销打法，输出四项结构化分析 |
-| 4 | `step4-strategy` | 前三步全部 | `strategy.json` | 生成内容主题、优先级矩阵、执行计划 |
-| 5 | `step5-methodology` | `strategy.json` + `evidence.json` | `report.json` | 汇编完整报告 JSON（含 methodology_note + works_cited） |
-| 6 | `render-report` | `report.json` | `report.html` + `report.pdf` | Playwright Chromium 渲染 PDF |
-| 7 | `review-report` | `report.json` | `review_result.json` | 评分 + 生成修复清单 |
+| 1 | `evidence-collector` | 研究主题 | `evidence.json` | 抓取真实来源，三级事实分层（数据型/信号型/观察型） |
+| 2 | `insight-analyst` | `evidence.json` | `insights.json` | 提炼市场信号、用户决策模式、反共识判断 |
+| 3 | `competitor-analyst` | `evidence.json` + `insights.json` | `competitor.json` | 拆解竞品营销打法，输出四项结构化分析 |
+| 4 | `strategy-planner` | 前三步全部 | `strategy.json` | 生成内容主题、优先级矩阵、执行计划 |
+| 5 | `methodology-writer` | `strategy.json` + `evidence.json` | `report.json` | 汇编完整报告 JSON（含 methodology_note + works_cited） |
+| 6 | `pdf-renderer` | `report.json` | `report.html` + `report.pdf` | Playwright Chromium 渲染 PDF |
+| 7 | `quality-reviewer` | `report.json` | `review_result.json` | 评分 + 生成修复清单 |
 
 > Schema 参考：`skills/assets/report-kit/references/report-schema.json` v4.1
 
@@ -141,7 +141,7 @@ content_score ≥ 70  AND  cq_errors = 0  AND  visual_passed ≥ 4
 | `cq_errors` | 错误级内容质量问题（CQ2/CQ3/CQ6）| = 0 |
 | `visual_passed` | V1–V6 视觉检查通过项数 | ≥ 4 |
 
-> 评分细则：`skills/pipeline/review-report/references/scoring-rubric.md`
+> 评分细则：`skills/pipeline/quality-reviewer/references/scoring-rubric.md`
 
 ---
 

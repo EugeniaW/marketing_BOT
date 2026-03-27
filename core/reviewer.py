@@ -1,7 +1,7 @@
 """
 reviewer.py — Step 7: Report Quality Audit
 
-评分逻辑严格对应 skills/pipeline/review-report/references/scoring-rubric.md。
+评分逻辑严格对应 skills/pipeline/quality-reviewer/references/scoring-rubric.md。
 
 评分维度（各20分，共100分）：
   1. 研究感       — 来源数量、数据引用、Works Cited 质量
