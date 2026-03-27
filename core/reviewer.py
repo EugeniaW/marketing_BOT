@@ -428,8 +428,8 @@ def _check_content_quality(report: dict) -> list[dict]:
 VISUAL_CHECKS = [
     (
         "V1 封面信息密度",
-        lambda r: _text_len(r.get("cover_context","")) <= 150,
-        "cover_context 超过150字，封面过于密集",
+        lambda r: _text_len(r.get("cover_context","")) <= 120,
+        "cover_context 超过120字，封面过于密集（rubric: ≤120字）",
     ),
     (
         "V2 摘要是结论句",
@@ -441,11 +441,11 @@ VISUAL_CHECKS = [
     (
         "V3 卡片不溢出",
         lambda r: all(
-            _text_len(p.get(k,"")) <= 300
+            _text_len(p.get(k,"")) <= 150
             for p in r.get("personas",[])
             for k in ("pain","decision_trigger","conversion_friction","strategy")
         ),
-        "persona 字段超过300字，卡片溢出",
+        "persona 字段超过150字（约3-4行），卡片溢出（rubric: ≤150字）",
     ),
     (
         "V4 表格可读",
@@ -459,11 +459,11 @@ VISUAL_CHECKS = [
     (
         "V5 执行计划清晰",
         lambda r: all(
-            _text_len(item) <= 200
+            _text_len(item) <= 80
             for k in ("day_1_3","day_4_7","ongoing")
             for item in r.get("execution_plan",{}).get(k,[])
         ),
-        "执行计划单条超过200字",
+        "执行计划单条超过80字，应压缩为具体产出物描述（rubric: ≤80字/条）",
     ),
     (
         "V6 有行动导向",
