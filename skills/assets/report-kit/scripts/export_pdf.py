@@ -16,6 +16,9 @@ from pathlib import Path
 # 与 core/pdf_generator.py 中的 PDF_RENDER_SCALE 保持一致
 _DEFAULT_SCALE: float = 0.82
 
+# 与 core/reviewer.py V1 和 scoring-rubric.md 保持一致（rubric: cover_context ≤120字）
+_COVER_CONTEXT_MAX_CHARS: int = 120
+
 ROOT     = Path(__file__).parent.parent
 TEMPLATE = ROOT / "assets" / "report_template.html"
 
@@ -35,9 +38,10 @@ def flatten(data: dict) -> dict:
     for k in ("title","subtitle","competitor_conclusion","methodology_note"):
         f[k] = data.get(k, "")
 
-    # cover_context: 封面背景段，限 120 字，防止撑破第一页
+    # cover_context: 封面背景段，截断至 _COVER_CONTEXT_MAX_CHARS，防止撑破第一页
     raw_ctx = data.get("cover_context", "")
-    f["cover_context"] = raw_ctx[:120] + "…" if len(raw_ctx) > 120 else raw_ctx
+    f["cover_context"] = (raw_ctx[:_COVER_CONTEXT_MAX_CHARS] + "…"
+                          if len(raw_ctx) > _COVER_CONTEXT_MAX_CHARS else raw_ctx)
 
     # meta
     m = data.get("meta", {})

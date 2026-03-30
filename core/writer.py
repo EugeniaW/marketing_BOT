@@ -22,6 +22,15 @@ from core.knowledge import get_knowledge
 
 BLANK = "[需补充]"
 
+# ── 字段截断限制（与 scoring-rubric.md 和 reviewer.py 保持一致）────────────────
+# 修改这里时，须同步 core/reviewer.py VISUAL_CHECKS 和 scoring-rubric.md 对应行
+_MAX_COVER_CONTEXT:      int = 120   # V1: 封面背景段，rubric ≤120字
+_MAX_SUMMARY:            int = 150   # executive_summary.summary
+_MAX_PERSONA_FIELD:      int = 150   # V3: persona 内容字段，rubric ≤150字
+_MAX_THEME_SIGNAL:       int = 150   # content_opportunities.themes[].success_signal
+_MAX_STRATEGY_IMPACT:    int = 120   # priority_matrix[].impact
+_MAX_CONCLUSION_FIELD:   int = 120   # final_conclusion.top_*/avoid_*
+
 
 def _safe(text, max_len: int) -> str:
     if not text or (isinstance(text, str) and text.strip() in ("", BLANK, "None")):
@@ -120,8 +129,8 @@ def generate_report_json(
         field_sources["marketing_implications"] = "evidence_backed"
 
     # ── executive_summary ────────────────────────────────────────────────────
-    first_signal = signals[0]["signal"][:120] if signals else None
-    summary      = use("summary", first_signal, kb.get("subtitle", ""), 150)
+    first_signal = signals[0]["signal"][:_MAX_COVER_CONTEXT] if signals else None
+    summary      = use("summary", first_signal, kb.get("subtitle", ""), _MAX_SUMMARY)
     opportunity  = use("opportunity", None, kb.get("opportunity", ""), 600)
     risk         = use("risk",        None, kb.get("risk", ""),        600)
     action       = use("action",      None, kb.get("action", ""),      600)
@@ -138,11 +147,11 @@ def generate_report_json(
             "name":                _or_kb(None,                      kb_p.get("name",""),               30),
             "profile":             _or_kb(None,                      kb_p.get("profile",""),             200),
             "pain":                _or_kb(None,                      kb_p.get("pain",""),                200),
-            "content_preference":  _or_kb(None,                      kb_p.get("content_preference",""),  150),
+            "content_preference":  _or_kb(None,                      kb_p.get("content_preference",""),  _MAX_PERSONA_FIELD),
             "platform_preference": _or_kb(None,                      kb_p.get("platform_preference",""), 40),
-            "trigger_scene":       _or_kb(ev_p.get("trigger"),       kb_p.get("trigger_scene",""),       150),
-            "decision_trigger":    _or_kb(ev_p.get("trigger"),       kb_p.get("decision_trigger",""),    150),
-            "conversion_friction": _or_kb(ev_p.get("friction"),      kb_p.get("conversion_friction",""), 150),
+            "trigger_scene":       _or_kb(ev_p.get("trigger"),       kb_p.get("trigger_scene",""),       _MAX_PERSONA_FIELD),
+            "decision_trigger":    _or_kb(ev_p.get("trigger"),       kb_p.get("decision_trigger",""),    _MAX_PERSONA_FIELD),
+            "conversion_friction": _or_kb(ev_p.get("friction"),      kb_p.get("conversion_friction",""), _MAX_PERSONA_FIELD),
             "strategy":            _or_kb(None,                      kb_p.get("strategy",""),            200),
         })
     field_sources["personas"] = "knowledge_base" if not ev_patterns else "mixed"
@@ -160,7 +169,7 @@ def generate_report_json(
             "platform":       _or_kb(ev_t.get("platform"),       kb_t.get("platform",""),       40),
             "format":         _or_kb(None,                        kb_t.get("format",""),         60),
             "title_template": _or_kb(ev_t.get("title_template"), kb_t.get("title_template",""), 60),
-            "success_signal": _or_kb(None,                        kb_t.get("success_signal",""), 150),
+            "success_signal": _or_kb(None,                        kb_t.get("success_signal",""), _MAX_THEME_SIGNAL),
         })
     field_sources["content_themes"] = (
         "evidence_backed" if any(not _is_blank(t.get("theme")) for t in themes_raw)
@@ -276,7 +285,7 @@ def generate_report_json(
         refs = ev_a.get("evidence_ref", [])
         priority_matrix.append({
             "action":        _or_kb(ev_a.get("action"),    kb_a.get("action",""),    60),
-            "impact":        _or_kb(ev_a.get("rationale"), kb_a.get("impact",""),    120),
+            "impact":        _or_kb(ev_a.get("rationale"), kb_a.get("impact",""),    _MAX_STRATEGY_IMPACT),
             "difficulty":    _or_kb(ev_a.get("difficulty"),kb_a.get("difficulty",""),8),
             "budget":        _or_kb(None,                   kb_a.get("budget",""),   30),
             "priority":      priorities[i],
@@ -316,11 +325,11 @@ def generate_report_json(
     kb_fc   = kb.get("final_conclusion", {})
     fc_actions = strategy.get("priority_actions", [])
     final_conclusion = {
-        "top_1":   _or_kb(fc_actions[0]["action"] if fc_actions else None, kb_fc.get("top_1",""), 120),
-        "top_2":   _or_kb(fc_actions[1]["action"] if len(fc_actions)>1 else None, kb_fc.get("top_2",""), 120),
-        "top_3":   _or_kb(None, kb_fc.get("top_3",""), 120),
-        "avoid_1": _or_kb(None, kb_fc.get("avoid_1",""), 120),
-        "avoid_2": _or_kb(None, kb_fc.get("avoid_2",""), 120),
+        "top_1":   _or_kb(fc_actions[0]["action"] if fc_actions else None, kb_fc.get("top_1",""), _MAX_CONCLUSION_FIELD),
+        "top_2":   _or_kb(fc_actions[1]["action"] if len(fc_actions)>1 else None, kb_fc.get("top_2",""), _MAX_CONCLUSION_FIELD),
+        "top_3":   _or_kb(None, kb_fc.get("top_3",""), _MAX_CONCLUSION_FIELD),
+        "avoid_1": _or_kb(None, kb_fc.get("avoid_1",""), _MAX_CONCLUSION_FIELD),
+        "avoid_2": _or_kb(None, kb_fc.get("avoid_2",""), _MAX_CONCLUSION_FIELD),
     }
     field_sources["final_conclusion"] = (
         "mixed" if fc_actions else "knowledge_base"
@@ -345,7 +354,7 @@ def generate_report_json(
         "subtitle":      use("subtitle", insights.get("insight_summary"), kb.get("subtitle",""), 60),
         "cover_context": _safe(
             f"本报告基于 {len(facts)} 条来源数据（{', '.join(source_domains[:2])} 等），观察窗口 {today[:7]}。",
-            120
+            _MAX_COVER_CONTEXT
         ),
         "meta": {
             "date":        today,
