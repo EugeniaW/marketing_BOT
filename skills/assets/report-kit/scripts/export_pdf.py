@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
 """
 export_pdf.py — JSON/HTML → PDF via Playwright + Chromium
+
 Usage:
-  python export_pdf.py data.json output.pdf [--scale 0.82] [--html]
+  python export_pdf.py data.json   output.pdf [--scale 0.82] [--html]
   python export_pdf.py report.html output.pdf [--scale 0.82]
+
+--scale: Playwright page.pdf(scale=...) 的 CSS→PDF 视口缩放比例。
+         有效范围 0.1–2.0（Playwright 限制）。
+         默认 0.82，在 A4 + margin=14mm 下排版最优，通常不需要修改。
 """
 import sys, json, re, argparse
 from pathlib import Path
+
+# 与 core/pdf_generator.py 中的 PDF_RENDER_SCALE 保持一致
+_DEFAULT_SCALE: float = 0.82
 
 ROOT     = Path(__file__).parent.parent
 TEMPLATE = ROOT / "assets" / "report_template.html"
@@ -159,7 +167,18 @@ def render_html(data: dict) -> str:
     )
 
 
-def export_pdf(html_path: str, out_pdf: str, scale: float):
+def export_pdf(html_path: str, out_pdf: str, pdf_render_scale: float = _DEFAULT_SCALE) -> None:
+    """
+    将 HTML 文件渲染为 A4 PDF。
+
+    Args:
+        html_path: 输入 HTML 文件路径
+        out_pdf: 输出 PDF 路径
+        pdf_render_scale: CSS→PDF 视口缩放比例（0.1–2.0），默认 _DEFAULT_SCALE
+    """
+    if not (0.1 <= pdf_render_scale <= 2.0):
+        raise ValueError(f"pdf_render_scale 必须在 0.1–2.0 之间，当前值: {pdf_render_scale}")
+
     _ensure_libs()
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
@@ -169,7 +188,7 @@ def export_pdf(html_path: str, out_pdf: str, scale: float):
         page.pdf(
             path=out_pdf,
             format="A4",
-            scale=scale,
+            scale=pdf_render_scale,
             print_background=True,
             margin={"top":"14mm","right":"14mm","bottom":"14mm","left":"14mm"},
         )
@@ -182,7 +201,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("input")
     ap.add_argument("output")
-    ap.add_argument("--scale",  default=0.82, type=float)
+    ap.add_argument("--scale", dest="pdf_render_scale", default=_DEFAULT_SCALE, type=float,
+                    help="CSS→PDF 缩放比例（0.1–2.0），默认 %(default)s")
     ap.add_argument("--html",   action="store_true")
     args = ap.parse_args()
 
@@ -193,9 +213,9 @@ def main():
         html_out = Path(args.output).with_suffix(".html")
         html_out.write_text(html, encoding="utf-8")
         print(f"HTML written: {html_out}")
-        export_pdf(str(html_out), args.output, args.scale)
+        export_pdf(str(html_out), args.output, args.pdf_render_scale)
     else:
-        export_pdf(str(inp), args.output, args.scale)
+        export_pdf(str(inp), args.output, args.pdf_render_scale)
 
 
 if __name__ == "__main__":

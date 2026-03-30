@@ -30,6 +30,7 @@ def run(
     platform: str = "小红书 / 抖音",
     skip_pdf: bool = False,
     extra_urls: list = None,
+    pdf_render_scale: float = None,   # None → 使用 PDF_RENDER_SCALE 常量默认值
 ):
     from core.researcher import collect_evidence
     from core.insights   import build_insights
@@ -37,7 +38,9 @@ def run(
     from core.strategy   import build_strategy
     from core.writer     import generate_report_json
     from core.reviewer   import review
-    from core.pdf_generator import generate as generate_pdf
+    from core.pdf_generator import generate as generate_pdf, PDF_RENDER_SCALE
+    if pdf_render_scale is None:
+        pdf_render_scale = PDF_RENDER_SCALE
 
     api_key = os.getenv("BRAVE_API_KEY")
 
@@ -99,7 +102,8 @@ def run(
     pdf_path = None
     if not skip_pdf:
         print("[Step 6] Render PDF")
-        pdf_path = generate_pdf(report_json, output_dir / "report.pdf")
+        pdf_path = generate_pdf(report_json, output_dir / "report.pdf",
+                                pdf_render_scale=pdf_render_scale)
 
     # Step 7 · 质量审查
     print("[Step 7] Review")
@@ -167,6 +171,8 @@ Environment:
     parser.add_argument("--output",    default="./research")
     parser.add_argument("--no-pdf",    action="store_true")
     parser.add_argument("--urls",      nargs="*", help="Extra URLs to fetch as evidence")
+    parser.add_argument("--scale",     dest="pdf_render_scale", type=float, default=None,
+                        help="PDF 渲染缩放比例 (0.1–2.0)，默认使用 PDF_RENDER_SCALE 常量")
     args = parser.parse_args()
 
     run(
@@ -175,6 +181,7 @@ Environment:
         platform=args.platform,
         skip_pdf=args.no_pdf,
         extra_urls=args.urls,
+        pdf_render_scale=args.pdf_render_scale,
     )
 
 
