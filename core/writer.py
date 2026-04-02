@@ -195,29 +195,64 @@ def generate_report_json(
     comp_mkt   = []
     # 检查是否所有品牌都是共现（snippet 完全相同）——如果是，strategy 字段用 kb 替代
     all_cooccurrence = all(b.get("fact_quality") == "cooccurrence" for b in brands[:3]) and len(brands) >= 2
-    kb_brand_strats  = {
-        "茅台":    "高端礼品心智+春节节点投放，年均广告支出超百亿",
-        "五粮液":  "春晚赞助+央视投放为主，互动礼品价值逐年收缩",
-        "洋河":    "商务宴请场景+渠道下沉，以蓝色经典系列覆盖中高端",
-        "汾酒":    "复古文化营销+山西地域品牌，近年强势扩张全国市场",
-        "古井贡酒": "春晚独家赞助+区域强势，华东市场主导，年轻化转型中",
-        "郎酒":    "青花郎高端化策略，赤水河产区叙事为核心内容方向",
-        "江小白":  "情感营销先行者，社交媒体KOL合作，年轻化标签占位",
+    # 竞品知识库：strategy / effective_move / avoid_copying
+    kb_brand_details: dict[str, dict] = {
+        "茅台":    {
+            "strategy":       "高端礼品心智+春节节点投放，年均广告支出超百亿",
+            "effective_move": "IP联名（文创/艺术）触达年轻群体，高端礼品场景牢固",
+            "avoid_copying":  "超高端定价策略不可复制，跟进只会加剧品牌稀释",
+        },
+        "五粮液":  {
+            "strategy":       "春晚赞助+央视投放为主，互动礼品价值逐年收缩",
+            "effective_move": "节日大档期集中投放，品牌曝光效率高",
+            "avoid_copying":  "大预算央视投放依赖强渠道网络，中小品牌跟进ROI极低",
+        },
+        "洋河":    {
+            "strategy":       "商务宴请场景+渠道下沉，以蓝色经典系列覆盖中高端",
+            "effective_move": "多价格档位矩阵，覆盖100-600元礼品需求",
+            "avoid_copying":  "渠道深度依赖经销商体系，非全国性品牌很难复制下沉覆盖",
+        },
+        "汾酒":    {
+            "strategy":       "复古文化营销+山西地域品牌，近年强势扩张全国市场",
+            "effective_move": "清香型差异化定位，有效区别浓香主流，建立品类认知",
+            "avoid_copying":  "地域文化叙事依赖原产地背书，异地品牌照搬缺乏说服力",
+        },
+        "古井贡酒": {
+            "strategy":       "春晚独家赞助+区域强势，华东市场主导，年轻化转型中",
+            "effective_move": "区域深耕+节日投放双轮驱动，在安徽市场占有率极高",
+            "avoid_copying":  "区域强品牌难以平移全国，跨区扩张成本高且认知壁垒明显",
+        },
+        "郎酒":    {
+            "strategy":       "青花郎高端化策略，赤水河产区叙事为核心内容方向",
+            "effective_move": "产区故事+超高端定价，在茅台光环下成功建立差异化",
+            "avoid_copying":  "赤水河产地背书是排他性资源，其他品牌无法使用同一叙事",
+        },
+        "江小白":  {
+            "strategy":       "情感营销先行者，社交媒体KOL合作，年轻化标签占位",
+            "effective_move": "短句文案+瓶身营销，打造高传播率的情感共鸣内容",
+            "avoid_copying":  "情感营销已被广泛模仿导致同质化，单纯复制无法再建立差异",
+        },
     }
+    # 向后兼容：保留 kb_brand_strats 供 strategy 字段使用
+    kb_brand_strats = {k: v["strategy"] for k, v in kb_brand_details.items()}
+
     for b in brands[:3]:
         snips = b.get("content_snippets", [])
         solo  = b.get("fact_quality") == "solo"
         brand_name = b.get("brand", BLANK)
+        kb_detail  = kb_brand_details.get(brand_name, {})
+
         if all_cooccurrence and brand_name in kb_brand_strats:
             strat = kb_brand_strats[brand_name]
         else:
             strat = snips[0] if snips else BLANK
+
         comp_mkt.append({
             "brand":          brand_name,
             "platform":       _or_kb(b.get("platform_signal"), None, 15),
             "strategy":       _safe(strat, 38),
-            "effective_move": BLANK,
-            "avoid_copying":  "证据共现，需人工确认" if not solo else BLANK,
+            "effective_move": kb_detail.get("effective_move", BLANK),
+            "avoid_copying":  kb_detail.get("avoid_copying", BLANK),
         })
     # 不足3家时用 kb 知名竞品（但明确标注为 knowledge_base）
     kb_comp_defaults = {
