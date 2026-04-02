@@ -131,6 +131,17 @@ def collect_evidence(
 
     print(f"\n[Step 1] Evidence collection: {topic}")
 
+    # ── Memory recall：读取上次 search_gaps，打印提示 ────────────────────────
+    try:
+        from core.memory_store import recall as memory_recall
+        prior = memory_recall(topic)
+        if prior and prior.get("search_gaps"):
+            print(f"  [memory] 上次数据缺口（优先覆盖）:")
+            for gap in prior["search_gaps"][:3]:
+                print(f"    · {gap}")
+    except Exception:
+        pass
+
     # ── 去重合并 URL 列表 ────────────────────────────────────────────────────
     preset = list(TRUSTED_SOURCES.get(topic, TRUSTED_SOURCES["default"]))
     extra  = list(extra_urls or [])

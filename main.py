@@ -19,6 +19,7 @@ marketing_BOT — Pipeline Runner
 """
 
 import argparse
+import json
 import os
 from datetime import date
 from pathlib import Path
@@ -108,6 +109,19 @@ def run(
     # Step 7 · 质量审查
     print("[Step 7] Review")
     result = review(report_json)
+
+    # Step 8 · Memory 更新（把本次质量信号沉淀，供下次同 topic 使用）
+    try:
+        from core.memory_store import record as memory_record
+        report_data = json.loads(report_json.read_text(encoding="utf-8"))
+        memory_record(
+            topic=topic,
+            report=report_data,
+            review_result=result,
+            insights=insights,
+        )
+    except Exception as e:
+        print(f"  ⚠️  memory 写入失败（不影响本次报告）: {e}")
 
     print(f"\n{'='*60}")
     print(f"  Done.")

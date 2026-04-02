@@ -48,6 +48,27 @@ def build_strategy(
     strategy_gaps  = []
     content_themes = []
 
+    # ── Memory recall：读取上次同 topic 的学习记录 ────────────────────────────
+    prior = None
+    try:
+        from core.memory_store import recall as memory_recall
+        prior = memory_recall(topic)
+        if prior:
+            print(f"  [memory] 读取上次记录（{prior['date']}，内容 {prior['content_score']}/100）")
+            # 把上次 validated_conclusions 注入 market_signals 作为补充信号
+            for conclusion in prior.get("validated_conclusions", [])[:3]:
+                if not any(conclusion[:20] in s.get("signal","") for s in market_signals):
+                    market_signals.append({
+                        "signal":       conclusion,
+                        "evidence_ref": ["memory_validated"],
+                        "source":       "memory_store",
+                    })
+            # 上次弱维度打印提示，供策略补强参考
+            for wd in prior.get("weak_dimensions", []):
+                print(f"  [memory] 上次弱项: {wd['dimension']} — {wd['issue'][:50]}")
+    except Exception as e:
+        print(f"  [memory] recall 跳过: {e}")
+
     # ── 主题推导：每条主题必须有 evidence_ref，否则不输出 ──────────────────────
 
     # 主题1：年轻/入门信号
