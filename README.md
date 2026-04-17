@@ -10,12 +10,13 @@ AI-driven marketing research pipeline. Give it a topic, get a structured 4-page 
 2. **Builds layered evidence** (direct / observed / inferred, each with source URL)
 3. **Extracts user decision triggers and conversion friction** per persona
 4. **Maps competitor battlefield** (mindshare / tactics / attack opportunities)
-5. **Outputs prioritized strategy** with evidence links and "why now" timing
-6. **Renders a 4-page PDF** via Playwright Chromium — consulting-grade layout
-7. **Self-audits** on content quality (100pt) + visual quality (6-item checklist)
-8. **Telegram delivery is hardened** with escaped MarkdownV2 output, retries/backoff for polling and sends, and clearer failure messages
-9. **Weak-evidence reports stay honest** by marking critical sections as insufficient evidence instead of silently filling them with polished knowledge-base content
-10. **Telegram delivery now validates report completeness** and will downgrade or withhold weak reports instead of sending them as if fully complete
+5. **Outputs a decision-first report** with executive summary, why now, market attractiveness, competitor landscape, strategic options, priority matrix, key risks, and a 90-day action plan
+6. **Makes evidence strength visible** in decision-critical sections and keeps weak-evidence sections explicitly labeled
+7. **Renders a 4-page PDF** via Playwright Chromium — consulting-grade layout
+8. **Self-audits** on content quality (100pt) + visual quality (6-item checklist)
+9. **Telegram delivery is hardened** with escaped MarkdownV2 output, retries/backoff for polling and sends, and clearer failure messages
+10. **Weak-evidence reports stay honest** by marking critical sections as insufficient evidence instead of silently filling them with polished knowledge-base content
+11. **Telegram delivery now validates report completeness** and will downgrade or withhold weak reports instead of sending them as if fully complete
 
 ---
 
