@@ -21,6 +21,7 @@ from pathlib import Path
 from core.knowledge import get_knowledge
 
 BLANK = "[需补充]"
+INSUFFICIENT = "[证据不足：需补充更多公开数据]"
 
 # ── 字段截断限制（与 scoring-rubric.md 和 reviewer.py 保持一致）────────────────
 # 修改这里时，须同步 core/reviewer.py VISUAL_CHECKS 和 scoring-rubric.md 对应行
@@ -51,9 +52,120 @@ def _or_kb(val, kb_val, max_len: int = 999) -> str:
 def _is_blank(val) -> bool:
     if val is None:
         return True
-    if isinstance(val, str) and val.strip() in ("", BLANK, "[数据不足，需人工补充]", "null", "None"):
+    if isinstance(val, str) and val.strip() in ("", BLANK, INSUFFICIENT, "[数据不足，需人工补充]", "null", "None"):
         return True
     return False
+
+
+def _source_label(source: str) -> str:
+    labels = {
+        "evidence_backed": "本节以本次证据为主",
+        "knowledge_base": "本节主要为知识库补足",
+        "mixed": "本节为证据与知识库混合",
+        "insufficient_evidence": "本节证据不足，低置信度",
+    }
+    return labels.get(source, "本节来源待确认")
+
+
+def _join_visible(items: list[str], fallback: str = BLANK) -> str:
+    visible = []
+    seen = set()
+    for item in items:
+        if _is_blank(item):
+            continue
+        s = str(item)
+        if s not in seen:
+            seen.add(s)
+            visible.append(s)
+    return "；".join(visible) if visible else fallback
+
+
+def _field_label(field: str) -> str:
+    labels = {
+        "trend_summary": "趋势摘要",
+        "marketing_implications": "营销含义",
+        "opportunity": "核心机会",
+        "risk": "主要风险",
+        "action": "首要行动",
+        "personas": "人群画像",
+        "content_themes": "内容机会",
+        "creator_strategy": "达人策略",
+        "execution_plan": "执行计划",
+        "kpis": "KPI机制",
+        "final_conclusion": "结论建议",
+        "priority_matrix": "优先级矩阵",
+        "competitor_conclusion": "竞品空位判断",
+    }
+    return labels.get(field, field)
+
+
+def _insufficient(label: str) -> str:
+    return f"[证据不足：{label}需补充更多公开数据]"
+
+
+def _critical_value(field_sources: dict[str, str], field: str, ev_val, label: str, max_len: int = 999) -> str:
+    if not _is_blank(ev_val):
+        field_sources[field] = "evidence_backed"
+        return _safe(str(ev_val), max_len)
+    field_sources[field] = "insufficient_evidence"
+    return _safe(_insufficient(label), max_len)
+
+
+def _has_refs(item: dict) -> bool:
+    return bool(item.get("evidence_ref"))
+
+
+def _evidence_sufficiency(
+    facts: list,
+    works_cited: list,
+    signals: list,
+    ev_patterns: list,
+    brands: list,
+    actions_raw: list,
+    themes_raw: list,
+) -> dict:
+    cited = [w for w in works_cited if not _is_blank(w) and "http" in str(w)]
+    action_refs = sum(1 for a in actions_raw if _has_refs(a))
+    theme_refs = sum(1 for t in themes_raw if _has_refs(t))
+    solo_brands = sum(1 for b in brands if b.get("fact_quality") == "solo")
+
+    checks = {
+        "overall": len(facts) >= 8 and len(cited) >= 3,
+        "summary": len(signals) >= 2,
+        "personas": len(ev_patterns) >= 2,
+        "content": theme_refs >= 1,
+        "competitor": len(brands) >= 2,
+        "priority": action_refs >= 1,
+        "strong_competitor": solo_brands >= 1,
+    }
+    confidence = "high" if checks["overall"] and checks["personas"] and checks["priority"] else "low"
+    if confidence == "low" and (len(facts) >= 8 or len(cited) >= 2 or len(signals) >= 2):
+        confidence = "medium"
+
+    gaps = []
+    if len(cited) < 3:
+        gaps.append("公开来源不足 3 个")
+    if len(signals) < 2:
+        gaps.append("关键市场信号不足")
+    if len(ev_patterns) < 2:
+        gaps.append("用户决策证据不足")
+    if action_refs < 1:
+        gaps.append("优先级行动缺少证据引用")
+
+    return {
+        "checks": checks,
+        "confidence": confidence,
+        "gaps": gaps,
+        "counts": {
+            "facts": len(facts),
+            "cited_sources": len(cited),
+            "signals": len(signals),
+            "persona_patterns": len(ev_patterns),
+            "brands": len(brands),
+            "action_refs": action_refs,
+            "theme_refs": theme_refs,
+        },
+    }
 
 
 def generate_report_json(
@@ -86,12 +198,18 @@ def generate_report_json(
         if not _is_blank(ev_val):
             field_sources[field] = "evidence_backed"
             return _safe(str(ev_val), max_len)
-        else:
-            field_sources[field] = "knowledge_base"
-            return _safe(str(kb_val) if kb_val else BLANK, max_len)
+        field_sources[field] = "knowledge_base"
+        return _safe(str(kb_val) if kb_val else BLANK, max_len)
+
+    signals  = insights.get("market_signals", [])
+    patterns = insights.get("user_decision_patterns", [])
+    ev_patterns = [p for p in patterns if not _is_blank(p.get("trigger")) or not _is_blank(p.get("friction"))]
+    brands   = competitor.get("brands_identified", [])
+    actions_raw = strategy.get("priority_actions", [])
+    themes_raw = strategy.get("content_themes", [])
+    sufficiency = _evidence_sufficiency(facts, works_cited, signals, ev_patterns, brands, actions_raw, themes_raw)
 
     # ── metrics：从 insights 提取，无则 BLANK ────────────────────────────────
-    signals  = insights.get("market_signals", [])
     metrics  = []
     for s in signals[:4]:
         num = s.get("key_number")
@@ -107,81 +225,104 @@ def generate_report_json(
             })
     while len(metrics) < 4:
         metrics.append({"name": BLANK, "value": "—", "desc": ""})
-    field_sources["metrics"] = "evidence_backed" if any(m["value"] != "—" for m in metrics) else "knowledge_base"
+    field_sources["metrics"] = "evidence_backed" if any(m["value"] != "—" for m in metrics) else "insufficient_evidence"
 
     # ── trend_summary ────────────────────────────────────────────────────────
     trend_raw = insights.get("insight_summary")
-    trend_summary = use("trend_summary", trend_raw, "行业进入存量博弈阶段，内容渠道重要性持续上升")
+    trend_summary = _critical_value(field_sources, "trend_summary", trend_raw, "趋势摘要", 160)
 
-    # ── marketing_implications：decision_patterns → 否则 kb ─────────────────
-    patterns   = insights.get("user_decision_patterns", [])
-    mkt_impls  = [_safe(p.get("pattern",""), 45) for p in patterns[:3] if not _is_blank(p.get("pattern"))]
-    if len(mkt_impls) < 3:
-        field_sources["marketing_implications"] = "knowledge_base"
-        kb_impls = [
-            "内容种草对购买决策的影响力持续提升，KOC效果优于KOL",
-            "用户越来越依赖真实评价和场景化内容作为决策依据",
-            "平台算法偏向高互动内容，收藏率是比点赞率更重要的质量指标",
-        ]
-        while len(mkt_impls) < 3:
-            mkt_impls.append(kb_impls[len(mkt_impls)])
-    else:
-        field_sources["marketing_implications"] = "evidence_backed"
+    # ── marketing_implications：decision_patterns → 否则明确标注证据不足 ──────
+    mkt_impls  = [_safe(p.get("pattern", ""), 45) for p in patterns[:3] if not _is_blank(p.get("pattern"))]
+    while len(mkt_impls) < 3:
+        mkt_impls.append(_insufficient("营销含义"))
+    field_sources["marketing_implications"] = "evidence_backed" if any(not i.startswith("[证据不足") for i in mkt_impls) else "insufficient_evidence"
 
-    # ── executive_summary ────────────────────────────────────────────────────
+    # ── executive_summary：重要字段不再默认知识库润色 ────────────────────────
     first_signal = signals[0]["signal"][:_MAX_COVER_CONTEXT] if signals else None
-    summary      = use("summary", first_signal, kb.get("subtitle", ""), _MAX_SUMMARY)
-    opportunity  = use("opportunity", None, kb.get("opportunity", ""), 600)
-    risk         = use("risk",        None, kb.get("risk", ""),        600)
-    action       = use("action",      None, kb.get("action", ""),      600)
+    summary      = _critical_value(field_sources, "summary", first_signal, "执行摘要", _MAX_SUMMARY)
 
-    # ── personas：decision_patterns 有则用，否则全用 kb ───────────────────────
-    kb_personas = kb.get("personas", [])
-    personas    = []
-    ev_patterns = [p for p in patterns if not _is_blank(p.get("trigger")) or not _is_blank(p.get("friction"))]
+    opportunity_source = None
+    if actions_raw:
+        opportunity_source = actions_raw[0].get("rationale")
+    if _is_blank(opportunity_source):
+        attack_gaps = competitor.get("attack_gaps", [])
+        opportunity_source = attack_gaps[0].get("evidence") if attack_gaps else None
+    opportunity = _critical_value(field_sources, "opportunity", opportunity_source, "核心机会", 300)
 
-    for i in range(3):
-        kb_p  = kb_personas[i] if i < len(kb_personas) else {}
-        ev_p  = ev_patterns[i] if i < len(ev_patterns) else {}
-        personas.append({
-            "name":                _or_kb(None,                      kb_p.get("name",""),               30),
-            "profile":             _or_kb(None,                      kb_p.get("profile",""),             200),
-            "pain":                _or_kb(None,                      kb_p.get("pain",""),                200),
-            "content_preference":  _or_kb(None,                      kb_p.get("content_preference",""),  _MAX_PERSONA_FIELD),
-            "platform_preference": _or_kb(None,                      kb_p.get("platform_preference",""), 40),
-            "trigger_scene":       _or_kb(ev_p.get("trigger"),       kb_p.get("trigger_scene",""),       _MAX_PERSONA_FIELD),
-            "decision_trigger":    _or_kb(ev_p.get("trigger"),       kb_p.get("decision_trigger",""),    _MAX_PERSONA_FIELD),
-            "conversion_friction": _or_kb(ev_p.get("friction"),      kb_p.get("conversion_friction",""), _MAX_PERSONA_FIELD),
-            "strategy":            _or_kb(None,                      kb_p.get("strategy",""),            200),
-        })
-    field_sources["personas"] = "knowledge_base" if not ev_patterns else "mixed"
+    risk_source = None
+    all_gaps = evidence.get("gaps", []) + strategy.get("strategy_gaps", [])
+    if all_gaps:
+        risk_source = all_gaps[0].get("note", all_gaps[0].get("description", ""))
+    risk = _critical_value(field_sources, "risk", risk_source, "主要风险", 260)
 
-    # ── content_opportunities：strategy themes → 否则 kb ────────────────────
-    themes_raw = strategy.get("content_themes", [])
+    action_source = actions_raw[0].get("action") if actions_raw else None
+    action = _critical_value(field_sources, "action", action_source, "首要行动", 180)
+
+    # ── personas：无证据时不再用完整知识库画像覆盖 ──────────────────────────
+    personas = []
+    if sufficiency["checks"]["personas"]:
+        kb_personas = kb.get("personas", [])
+        for i in range(3):
+            kb_p  = kb_personas[i] if i < len(kb_personas) else {}
+            ev_p  = ev_patterns[i] if i < len(ev_patterns) else {}
+            personas.append({
+                "name":                kb_p.get("name", f"画像 {i+1}"),
+                "profile":             _critical_value(field_sources, f"persona_profile_{i}", ev_p.get("pattern"), f"画像 {i+1}特征", 120),
+                "pain":                _critical_value(field_sources, f"persona_pain_{i}", ev_p.get("friction") or ev_p.get("pattern"), f"画像 {i+1}痛点", 120),
+                "content_preference":  _or_kb(None, kb_p.get("content_preference", ""), _MAX_PERSONA_FIELD),
+                "platform_preference": _or_kb(None, kb_p.get("platform_preference", ""), 40),
+                "trigger_scene":       _critical_value(field_sources, f"persona_scene_{i}", ev_p.get("trigger"), f"画像 {i+1}触发场景", _MAX_PERSONA_FIELD),
+                "decision_trigger":    _critical_value(field_sources, f"persona_trigger_{i}", ev_p.get("trigger"), f"画像 {i+1}决策触发器", _MAX_PERSONA_FIELD),
+                "conversion_friction": _critical_value(field_sources, f"persona_friction_{i}", ev_p.get("friction"), f"画像 {i+1}转化阻力", _MAX_PERSONA_FIELD),
+                "strategy":            _critical_value(field_sources, f"persona_strategy_{i}", ev_p.get("trigger") or ev_p.get("friction"), f"画像 {i+1}策略线索", 120),
+            })
+        field_sources["personas"] = "mixed"
+    else:
+        for i in range(3):
+            personas.append({
+                "name":                f"待补充画像 {i+1}",
+                "profile":             _insufficient("用户画像特征"),
+                "pain":                _insufficient("用户痛点"),
+                "content_preference":  _insufficient("内容偏好"),
+                "platform_preference": BLANK,
+                "trigger_scene":       _insufficient("触发场景"),
+                "decision_trigger":    _insufficient("决策触发器"),
+                "conversion_friction": _insufficient("转化阻力"),
+                "strategy":            _insufficient("画像策略"),
+            })
+        field_sources["personas"] = "insufficient_evidence"
+
+    # ── content_opportunities：无 evidence_ref 时用不足标记，而非润色标题 ─────
     kb_themes  = kb.get("content_themes", [])
     themes     = []
     for i in range(3):
         ev_t = themes_raw[i] if i < len(themes_raw) else {}
         kb_t = kb_themes[i]  if i < len(kb_themes)  else {}
-        themes.append({
-            "theme":          _or_kb(ev_t.get("theme"),          kb_t.get("theme",""),          30),
-            "need":           _or_kb(ev_t.get("rationale"),      kb_t.get("need",""),           300),
-            "platform":       _or_kb(ev_t.get("platform"),       kb_t.get("platform",""),       40),
-            "format":         _or_kb(None,                        kb_t.get("format",""),         60),
-            "title_template": _or_kb(ev_t.get("title_template"), kb_t.get("title_template",""), 60),
-            "success_signal": _or_kb(None,                        kb_t.get("success_signal",""), _MAX_THEME_SIGNAL),
-        })
-    field_sources["content_themes"] = (
-        "evidence_backed" if any(not _is_blank(t.get("theme")) for t in themes_raw)
-        else "knowledge_base"
-    )
+        if _has_refs(ev_t):
+            themes.append({
+                "theme":          _safe(ev_t.get("theme"), 30),
+                "need":           _safe(ev_t.get("rationale"), 300),
+                "platform":       _or_kb(ev_t.get("platform"), kb_t.get("platform", ""), 40),
+                "format":         _or_kb(None, kb_t.get("format", ""), 60),
+                "title_template": _critical_value(field_sources, f"theme_title_{i}", ev_t.get("title_template"), f"内容主题 {i+1}标题", 60),
+                "success_signal": _or_kb(None, kb_t.get("success_signal", ""), _MAX_THEME_SIGNAL),
+            })
+        else:
+            themes.append({
+                "theme":          _insufficient(f"内容主题 {i+1}"),
+                "need":           _insufficient("用户需求与场景"),
+                "platform":       BLANK,
+                "format":         BLANK,
+                "title_template": _insufficient("标题模板"),
+                "success_signal": _insufficient("成功信号"),
+            })
+    field_sources["content_themes"] = "evidence_backed" if any(_has_refs(t) for t in themes_raw) else "insufficient_evidence"
 
     # ── blue_ocean_angles ────────────────────────────────────────────────────
     ev_gaps    = competitor.get("attack_gaps", [])
-    ev_angles  = [_safe(g.get("evidence",""), 40) for g in ev_gaps[:3] if g.get("evidence")]
-    kb_angles  = kb.get("blue_ocean_angles", [])
-    blue_ocean = ev_angles or kb_angles or [BLANK]
-    field_sources["blue_ocean_angles"] = "evidence_backed" if ev_angles else "knowledge_base"
+    ev_angles  = [_safe(g.get("evidence", ""), 40) for g in ev_gaps[:3] if g.get("evidence")]
+    blue_ocean = ev_angles or [_insufficient("蓝海角度")] * 3
+    field_sources["blue_ocean_angles"] = "evidence_backed" if ev_angles else "insufficient_evidence"
 
     kb_vp = kb.get("viral_patterns", {})
     viral_patterns = {
@@ -190,102 +331,56 @@ def generate_report_json(
         "high_conversion_structure": kb_vp.get("high_conversion_structure", BLANK),
     }
 
-    # ── competitor_marketing ─────────────────────────────────────────────────
-    brands     = competitor.get("brands_identified", [])
+    # ── competitor_marketing：保留 evidence 竞品，去掉无证据默认竞品补位 ───────
     comp_mkt   = []
-    # 检查是否所有品牌都是共现（snippet 完全相同）——如果是，strategy 字段用 kb 替代
     all_cooccurrence = all(b.get("fact_quality") == "cooccurrence" for b in brands[:3]) and len(brands) >= 2
-    # 竞品知识库：strategy / effective_move / avoid_copying
     kb_brand_details: dict[str, dict] = {
-        "茅台":    {
-            "strategy":       "高端礼品心智+春节节点投放，年均广告支出超百亿",
-            "effective_move": "IP联名（文创/艺术）触达年轻群体，高端礼品场景牢固",
-            "avoid_copying":  "超高端定价策略不可复制，跟进只会加剧品牌稀释",
-        },
-        "五粮液":  {
-            "strategy":       "春晚赞助+央视投放为主，互动礼品价值逐年收缩",
-            "effective_move": "节日大档期集中投放，品牌曝光效率高",
-            "avoid_copying":  "大预算央视投放依赖强渠道网络，中小品牌跟进ROI极低",
-        },
-        "洋河":    {
-            "strategy":       "商务宴请场景+渠道下沉，以蓝色经典系列覆盖中高端",
-            "effective_move": "多价格档位矩阵，覆盖100-600元礼品需求",
-            "avoid_copying":  "渠道深度依赖经销商体系，非全国性品牌很难复制下沉覆盖",
-        },
-        "汾酒":    {
-            "strategy":       "复古文化营销+山西地域品牌，近年强势扩张全国市场",
-            "effective_move": "清香型差异化定位，有效区别浓香主流，建立品类认知",
-            "avoid_copying":  "地域文化叙事依赖原产地背书，异地品牌照搬缺乏说服力",
-        },
-        "古井贡酒": {
-            "strategy":       "春晚独家赞助+区域强势，华东市场主导，年轻化转型中",
-            "effective_move": "区域深耕+节日投放双轮驱动，在安徽市场占有率极高",
-            "avoid_copying":  "区域强品牌难以平移全国，跨区扩张成本高且认知壁垒明显",
-        },
-        "郎酒":    {
-            "strategy":       "青花郎高端化策略，赤水河产区叙事为核心内容方向",
-            "effective_move": "产区故事+超高端定价，在茅台光环下成功建立差异化",
-            "avoid_copying":  "赤水河产地背书是排他性资源，其他品牌无法使用同一叙事",
-        },
-        "江小白":  {
-            "strategy":       "情感营销先行者，社交媒体KOL合作，年轻化标签占位",
-            "effective_move": "短句文案+瓶身营销，打造高传播率的情感共鸣内容",
-            "avoid_copying":  "情感营销已被广泛模仿导致同质化，单纯复制无法再建立差异",
-        },
+        "茅台": {"strategy": "高端礼品心智+春节节点投放，年均广告支出超百亿", "effective_move": "IP联名（文创/艺术）触达年轻群体，高端礼品场景牢固", "avoid_copying": "超高端定价策略不可复制，跟进只会加剧品牌稀释"},
+        "五粮液": {"strategy": "春晚赞助+央视投放为主，互动礼品价值逐年收缩", "effective_move": "节日大档期集中投放，品牌曝光效率高", "avoid_copying": "大预算央视投放依赖强渠道网络，中小品牌跟进ROI极低"},
+        "洋河": {"strategy": "商务宴请场景+渠道下沉，以蓝色经典系列覆盖中高端", "effective_move": "多价格档位矩阵，覆盖100-600元礼品需求", "avoid_copying": "渠道深度依赖经销商体系，非全国性品牌很难复制下沉覆盖"},
+        "汾酒": {"strategy": "复古文化营销+山西地域品牌，近年强势扩张全国市场", "effective_move": "清香型差异化定位，有效区别浓香主流，建立品类认知", "avoid_copying": "地域文化叙事依赖原产地背书，异地品牌照搬缺乏说服力"},
+        "古井贡酒": {"strategy": "春晚独家赞助+区域强势，华东市场主导，年轻化转型中", "effective_move": "区域深耕+节日投放双轮驱动，在安徽市场占有率极高", "avoid_copying": "区域强品牌难以平移全国，跨区扩张成本高且认知壁垒明显"},
+        "郎酒": {"strategy": "青花郎高端化策略，赤水河产区叙事为核心内容方向", "effective_move": "产区故事+超高端定价，在茅台光环下成功建立差异化", "avoid_copying": "赤水河产地背书是排他性资源，其他品牌无法使用同一叙事"},
+        "江小白": {"strategy": "情感营销先行者，社交媒体KOL合作，年轻化标签占位", "effective_move": "短句文案+瓶身营销，打造高传播率的情感共鸣内容", "avoid_copying": "情感营销已被广泛模仿导致同质化，单纯复制无法再建立差异"},
     }
-    # 向后兼容：保留 kb_brand_strats 供 strategy 字段使用
     kb_brand_strats = {k: v["strategy"] for k, v in kb_brand_details.items()}
 
     for b in brands[:3]:
         snips = b.get("content_snippets", [])
-        solo  = b.get("fact_quality") == "solo"
         brand_name = b.get("brand", BLANK)
         kb_detail  = kb_brand_details.get(brand_name, {})
-
         if all_cooccurrence and brand_name in kb_brand_strats:
             strat = kb_brand_strats[brand_name]
         else:
-            strat = snips[0] if snips else BLANK
+            strat = snips[0] if snips else None
 
         comp_mkt.append({
             "brand":          brand_name,
             "platform":       _or_kb(b.get("platform_signal"), None, 15),
-            "strategy":       _safe(strat, 38),
-            "effective_move": kb_detail.get("effective_move", BLANK),
-            "avoid_copying":  kb_detail.get("avoid_copying", BLANK),
+            "strategy":       _critical_value(field_sources, f"competitor_strategy_{brand_name}", strat, f"竞品 {brand_name}打法", 60),
+            "effective_move": kb_detail.get("effective_move", BLANK) if not _is_blank(strat) else _insufficient("竞品有效动作"),
+            "avoid_copying":  kb_detail.get("avoid_copying", BLANK) if not _is_blank(strat) else _insufficient("竞品风险提示"),
         })
-    # 不足3家时用 kb 知名竞品（但明确标注为 knowledge_base）
-    kb_comp_defaults = {
-        "白酒":      [("茅台", "央视/传统渠道"), ("五粮液", "春晚投放"), ("洋河", "渠道下沉")],
-        "咖啡":      [("瑞幸", "私域+联名"), ("星巴克", "第三空间"), ("Manner", "精品平价")],
-        "ai写作工具": [("ChatGPT", "全球市场"), ("Jasper", "营销场景"), ("秘塔", "国内市场")],
-    }
-    topic_key = next((k for k in kb_comp_defaults if k in topic), None)
-    defaults  = kb_comp_defaults.get(topic_key, [])
-    existing  = {c["brand"] for c in comp_mkt}
-    for brand, strategy_note in defaults:
-        if len(comp_mkt) >= 3:
-            break
-        if brand not in existing:
-            comp_mkt.append({
-                "brand":          brand,
-                "platform":       strategy_note,
-                "strategy":       f"{brand}主要渠道：{strategy_note}",
-                "effective_move": BLANK,
-                "avoid_copying":  BLANK,
-            })
-    field_sources["competitor_marketing"] = (
-        "evidence_backed" if brands else "knowledge_base"
-    )
 
-    comp_conclusion = use(
+    while len(comp_mkt) < 3:
+        comp_mkt.append({
+            "brand":          f"待补充竞品 {len(comp_mkt)+1}",
+            "platform":       BLANK,
+            "strategy":       _insufficient("竞品打法"),
+            "effective_move": _insufficient("竞品有效动作"),
+            "avoid_copying":  _insufficient("竞品风险提示"),
+        })
+    field_sources["competitor_marketing"] = "evidence_backed" if brands else "insufficient_evidence"
+
+    comp_conclusion = _critical_value(
+        field_sources,
         "competitor_conclusion",
-        competitor.get("entry_angle"),
-        kb.get("competitor_conclusion", ""),
-        800,
+        competitor.get("entry_angle") or (ev_gaps[0].get("gap_type") if ev_gaps else None),
+        "可攻击空位判断",
+        120,
     )
 
-    # ── creator_strategy ────────────────────────────────────────────────────
+    # ── creator_strategy：保留为低风险知识库辅助内容 ────────────────────────
     koc       = strategy.get("koc_strategy", {})
     kb_rows   = kb.get("creator_rows", [])
     kb_suggs  = kb.get("creator_suggestions", [])
@@ -295,53 +390,59 @@ def generate_report_json(
         creator_rows.append({
             "type":        kb_row.get("type", BLANK),
             "size":        kb_row.get("size", BLANK),
-            "goal":        _or_kb(koc.get("rationale") if i == 1 else None, kb_row.get("goal",""), 25),
+            "goal":        _or_kb(koc.get("rationale") if i == 1 else None, kb_row.get("goal", ""), 25),
             "cooperation": kb_row.get("cooperation", BLANK),
             "budget":      kb_row.get("budget", BLANK),
         })
     while len(creator_rows) < 3:
-        creator_rows.append({k: BLANK for k in ["type","size","goal","cooperation","budget"]})
+        creator_rows.append({k: BLANK for k in ["type", "size", "goal", "cooperation", "budget"]})
 
-    # creator_suggestions 不截断，允许段落级别内容
     creator_suggestions = [str(s) for s in kb_suggs[:3]] if kb_suggs else [BLANK, BLANK, BLANK]
     while len(creator_suggestions) < 3:
         creator_suggestions.append(BLANK)
     field_sources["creator_strategy"] = "knowledge_base"
 
-    # ── priority_matrix ──────────────────────────────────────────────────────
-    actions_raw = strategy.get("priority_actions", [])
-    kb_pm       = kb.get("priority_matrix", [])
-
+    # ── priority_matrix：缺证据时不再默认填满知识库策略 ─────────────────────
     priority_matrix = []
     priorities      = ["P1", "P1", "P2", "P3"]
     for i in range(4):
         ev_a = actions_raw[i] if i < len(actions_raw) else {}
-        kb_a = kb_pm[i]       if i < len(kb_pm)       else {}
         refs = ev_a.get("evidence_ref", [])
-        priority_matrix.append({
-            "action":        _or_kb(ev_a.get("action"),    kb_a.get("action",""),    60),
-            "impact":        _or_kb(ev_a.get("rationale"), kb_a.get("impact",""),    _MAX_STRATEGY_IMPACT),
-            "difficulty":    _or_kb(ev_a.get("difficulty"),kb_a.get("difficulty",""),8),
-            "budget":        _or_kb(None,                   kb_a.get("budget",""),   30),
-            "priority":      priorities[i],
-            "note":          _or_kb(None,                   kb_a.get("note",""),     20),
-            "evidence_link": refs[0] if refs else (kb_a.get("evidence_link", BLANK)),
-            "why_now":       _or_kb(ev_a.get("why_now"),   kb_a.get("why_now",""),  80),
-        })
-    field_sources["priority_matrix"] = (
-        "mixed" if actions_raw else "knowledge_base"
-    )
+        if refs:
+            priority_matrix.append({
+                "action":        _safe(ev_a.get("action"), 60),
+                "impact":        _safe(ev_a.get("rationale"), _MAX_STRATEGY_IMPACT),
+                "difficulty":    _or_kb(ev_a.get("difficulty"), None, 8),
+                "budget":        BLANK,
+                "priority":      priorities[i],
+                "note":          BLANK,
+                "evidence_link": refs[0],
+                "why_now":       _critical_value(field_sources, f"priority_why_now_{i}", ev_a.get("why_now"), f"策略 {i+1}时机依据", 80),
+                "evidence_status": "证据可追溯",
+            })
+        else:
+            priority_matrix.append({
+                "action":        _insufficient("策略动作"),
+                "impact":        _insufficient("策略影响"),
+                "difficulty":    BLANK,
+                "budget":        BLANK,
+                "priority":      priorities[i],
+                "note":          BLANK,
+                "evidence_link": BLANK,
+                "why_now":       _insufficient("时机依据"),
+                "evidence_status": "知识库补足 / 待补证据",
+            })
+    field_sources["priority_matrix"] = "evidence_backed" if any(a.get("evidence_link") not in (BLANK, "") for a in priority_matrix) else "insufficient_evidence"
 
-    # ── execution_plan ───────────────────────────────────────────────────────
+    # ── execution_plan / kpis：保留可用性，但明确为知识库辅助 ────────────────
     kb_ep = kb.get("execution_plan", {})
     execution_plan = {
-        "day_1_3": kb_ep.get("day_1_3", [BLANK]*3)[:3],
-        "day_4_7": kb_ep.get("day_4_7", [BLANK]*3)[:3],
-        "ongoing": kb_ep.get("ongoing",  [BLANK]*3)[:3],
+        "day_1_3": kb_ep.get("day_1_3", [BLANK] * 3)[:3],
+        "day_4_7": kb_ep.get("day_4_7", [BLANK] * 3)[:3],
+        "ongoing": kb_ep.get("ongoing", [BLANK] * 3)[:3],
     }
     field_sources["execution_plan"] = "knowledge_base"
 
-    # ── kpis ─────────────────────────────────────────────────────────────────
     kb_kpis = kb.get("kpis", [])
     kpis    = []
     for k in kb_kpis[:3]:
@@ -353,51 +454,78 @@ def generate_report_json(
             "adjustment": str(k.get("adjustment", BLANK)),
         })
     while len(kpis) < 3:
-        kpis.append({k: BLANK for k in ["name","definition","target","cycle","adjustment"]})
+        kpis.append({k: BLANK for k in ["name", "definition", "target", "cycle", "adjustment"]})
     field_sources["kpis"] = "knowledge_base"
 
-    # ── final_conclusion ─────────────────────────────────────────────────────
-    kb_fc   = kb.get("final_conclusion", {})
-    fc_actions = strategy.get("priority_actions", [])
+    # ── final_conclusion：重要结论不再用 polished fallback 掩盖 ──────────────
+    fc_actions = [a for a in priority_matrix if a.get("evidence_link") not in (BLANK, "")]
     final_conclusion = {
-        "top_1":   _or_kb(fc_actions[0]["action"] if fc_actions else None, kb_fc.get("top_1",""), _MAX_CONCLUSION_FIELD),
-        "top_2":   _or_kb(fc_actions[1]["action"] if len(fc_actions)>1 else None, kb_fc.get("top_2",""), _MAX_CONCLUSION_FIELD),
-        "top_3":   _or_kb(None, kb_fc.get("top_3",""), _MAX_CONCLUSION_FIELD),
-        "avoid_1": _or_kb(None, kb_fc.get("avoid_1",""), _MAX_CONCLUSION_FIELD),
-        "avoid_2": _or_kb(None, kb_fc.get("avoid_2",""), _MAX_CONCLUSION_FIELD),
+        "top_1":   _critical_value(field_sources, "final_top_1", fc_actions[0]["action"] if fc_actions else None, "结论建议 1", _MAX_CONCLUSION_FIELD),
+        "top_2":   _critical_value(field_sources, "final_top_2", fc_actions[1]["action"] if len(fc_actions) > 1 else None, "结论建议 2", _MAX_CONCLUSION_FIELD),
+        "top_3":   _critical_value(field_sources, "final_top_3", fc_actions[2]["action"] if len(fc_actions) > 2 else None, "结论建议 3", _MAX_CONCLUSION_FIELD),
+        "avoid_1": _critical_value(field_sources, "final_avoid_1", all_gaps[0].get("note", all_gaps[0].get("description", "")) if all_gaps else None, "暂不建议 1", _MAX_CONCLUSION_FIELD),
+        "avoid_2": _critical_value(field_sources, "final_avoid_2", all_gaps[1].get("note", all_gaps[1].get("description", "")) if len(all_gaps) > 1 else None, "暂不建议 2", _MAX_CONCLUSION_FIELD),
     }
-    field_sources["final_conclusion"] = (
-        "mixed" if fc_actions else "knowledge_base"
-    )
+    field_sources["final_conclusion"] = "evidence_backed" if fc_actions else "insufficient_evidence"
 
-    # ── methodology_note ────────────────────────────────────────────────────
-    all_gaps  = evidence.get("gaps", []) + strategy.get("strategy_gaps", [])
+    # ── methodology_note / evidence_summary ────────────────────────────────
     gap_desc  = "；".join(
-        g.get("note", g.get("description","")) for g in all_gaps[:3] if g.get("note") or g.get("description")
+        g.get("note", g.get("description", "")) for g in all_gaps[:3] if g.get("note") or g.get("description")
     )
-    kb_fields = [k for k,v in field_sources.items() if "knowledge_base" in v]
+    kb_fields = [k for k, v in field_sources.items() if v == "knowledge_base"]
+    insufficient_fields = [k for k, v in field_sources.items() if v == "insufficient_evidence"]
+    confidence_label = {
+        "high": "高置信度",
+        "medium": "中置信度",
+        "low": "低置信度",
+    }[sufficiency["confidence"]]
     methodology_note = (
         f"观察窗口：{today[:7]}。"
-        f"数据来源：{', '.join(source_domains[:3])} 等 {len(works_cited)} 个来源，{len(facts)} 条直接证据。"
+        f"数据来源：{', '.join(source_domains[:3]) if source_domains else '公开来源不足'}，{len(works_cited)} 个来源，{len(facts)} 条直接证据。"
+        f"证据充足度：{confidence_label}。"
         + (f"数据缺口：{gap_desc}。" if gap_desc else "")
-        + (f"以下字段基于行业知识库填充（非本次 evidence）：{', '.join(kb_fields[:6])}。" if kb_fields else "")
+        + (f"以下模块未使用知识库润色而直接显示证据不足：{', '.join(_field_label(f) for f in insufficient_fields[:6])}。" if insufficient_fields else "")
+        + (f"以下模块仍使用知识库作为辅助参考：{', '.join(_field_label(f) for f in kb_fields[:4])}。" if kb_fields else "")
     )
+
+    evidence_summary = {
+        "strength": f"{len(facts)} 条直接证据 / {len(works_cited)} 个公开来源 / {confidence_label}",
+        "fallback": _join_visible([_field_label(f) for f in kb_fields[:4]], "无知识库补足字段"),
+        "gaps": _join_visible(sufficiency["gaps"][:3], "未识别到明显数据缺口"),
+    }
+    section_status = {
+        "market_overview": _source_label(field_sources.get("metrics", "insufficient_evidence")),
+        "personas": _source_label(field_sources.get("personas", "insufficient_evidence")),
+        "content_opportunities": _source_label(field_sources.get("content_themes", "insufficient_evidence")),
+        "competitor_marketing": _source_label(field_sources.get("competitor_marketing", "insufficient_evidence")),
+        "creator_strategy": _source_label(field_sources.get("creator_strategy", "knowledge_base")),
+        "priority_matrix": _source_label(field_sources.get("priority_matrix", "insufficient_evidence")),
+        "execution_plan": _source_label(field_sources.get("execution_plan", "knowledge_base")),
+        "kpis": _source_label(field_sources.get("kpis", "knowledge_base")),
+        "final_conclusion": _source_label(field_sources.get("final_conclusion", "insufficient_evidence")),
+    }
 
     # ── 组装 ─────────────────────────────────────────────────────────────────
     report = {
         "title":         f"{topic}营销研究报告",
-        "subtitle":      use("subtitle", insights.get("insight_summary"), kb.get("subtitle",""), 60),
+        "subtitle":      _critical_value(field_sources, "subtitle", insights.get("insight_summary"), "报告副标题", 60),
         "cover_context": _safe(
-            f"本报告基于 {len(facts)} 条来源数据（{', '.join(source_domains[:2])} 等），观察窗口 {today[:7]}。",
-            _MAX_COVER_CONTEXT
+            f"本报告基于 {len(facts)} 条来源数据（{', '.join(source_domains[:2]) if source_domains else '公开来源不足'}），观察窗口 {today[:7]}。",
+            _MAX_COVER_CONTEXT,
         ),
         "meta": {
             "date":        today,
             "platform":    platform,
             "sources":     "、".join(source_domains[:4]),
-            "version":     "v1.0",
+            "version":     "v1.2",
             "agent_name":  agent_name,
             "report_type": "营销增长报告",
+        },
+        "evidence_summary": evidence_summary,
+        "section_status": section_status,
+        "confidence": {
+            "level": sufficiency["confidence"],
+            "checks": sufficiency["checks"],
         },
         "executive_summary": {
             "summary":     summary,
@@ -410,10 +538,10 @@ def generate_report_json(
             "trend_summary":          trend_summary,
             "marketing_implications": mkt_impls,
         },
-        "personas":              personas,
+        "personas": personas,
         "content_opportunities": {
-            "themes":          themes,
-            "viral_patterns":  viral_patterns,
+            "themes":            themes,
+            "viral_patterns":    viral_patterns,
             "blue_ocean_angles": blue_ocean[:3],
         },
         "competitor_marketing":  comp_mkt,
@@ -428,7 +556,7 @@ def generate_report_json(
         "final_conclusion": final_conclusion,
         "methodology_note": methodology_note,
         "works_cited":      works_cited if works_cited else [BLANK],
-        "_field_sources":   field_sources,   # 内部调试用，不渲染到报告
+        "_field_sources":   field_sources,
     }
 
     out = output_dir / "report.json"
@@ -436,10 +564,12 @@ def generate_report_json(
 
     ev_count = sum(1 for v in field_sources.values() if v == "evidence_backed")
     kb_count = sum(1 for v in field_sources.values() if v == "knowledge_base")
+    insufficient_count = sum(1 for v in field_sources.values() if v == "insufficient_evidence")
     print(
         f"  → report.json: "
         f"{ev_count} fields evidence-backed, "
         f"{kb_count} fields from knowledge_base, "
+        f"{insufficient_count} fields marked insufficient, "
         f"{len(facts)} facts total"
     )
     return report

@@ -54,6 +54,22 @@ def flatten(data: dict) -> dict:
     f["risk"]              = es.get("risk", "")
     f["action"]            = es.get("action", "")
 
+    evidence_summary = data.get("evidence_summary", {})
+    f["evidence_strength"] = evidence_summary.get("strength", "")
+    f["evidence_fallback"] = evidence_summary.get("fallback", "")
+    f["evidence_gaps"]     = evidence_summary.get("gaps", "")
+
+    section_status = data.get("section_status", {})
+    f["section_status_market"]      = section_status.get("market_overview", "")
+    f["section_status_personas"]    = section_status.get("personas", "")
+    f["section_status_content"]     = section_status.get("content_opportunities", "")
+    f["section_status_competitor"]  = section_status.get("competitor_marketing", "")
+    f["section_status_creator"]     = section_status.get("creator_strategy", "")
+    f["section_status_priority"]    = section_status.get("priority_matrix", "")
+    f["section_status_execution"]   = section_status.get("execution_plan", "")
+    f["section_status_kpis"]        = section_status.get("kpis", "")
+    f["section_status_conclusion"]  = section_status.get("final_conclusion", "")
+
     # market_overview
     mo = data.get("market_overview", {})
     for i, met in enumerate(mo.get("metrics", [])[:4], 1):
@@ -121,6 +137,8 @@ def flatten(data: dict) -> dict:
         f[f"action_{i}_budget"]     = a.get("budget","")
         f[f"action_{i}_note"]       = a.get("note","")
         f[f"action_{i}_why_now"]    = a.get("why_now","")
+        f[f"action_{i}_evidence"]   = a.get("evidence_link","")
+        f[f"action_{i}_status"]     = a.get("evidence_status","")
 
     # execution_plan
     ep = data.get("execution_plan",{})
