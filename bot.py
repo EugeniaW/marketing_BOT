@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""
-bot.py — Telegram Bot Interface
-接收消息，触发完整研究流水线，回传 PDF 报告。
-
-配置:
-  1. cp .env.example .env
-  2. 填入 TELEGRAM_TOKEN 和 TELEGRAM_CHAT_ID
-  3. python bot.py
-
-触发词:
-  帮我研究 白酒品牌
-  做个调研：小红书咖啡营销
-  竞品分析 AI写作工具
-  deep research: new energy vehicles
-"""
+"""Telegram bot interface with configurable identity and production-grade skill routing."""
 
 import json
 import os
@@ -25,7 +11,9 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-# ── 加载 .env ──────────────────────────────────────────────────────────────────
+from core.identity_manager import IdentityManager
+from core.skills_system import SkillRegistry
+
 _env = Path(".env")
 if _env.exists():
     for line in _env.read_text().splitlines():
@@ -35,13 +23,16 @@ if _env.exists():
             os.environ.setdefault(k.strip(), v.strip())
 
 TOKEN = os.getenv("TELEGRAM_TOKEN", "")
-ALLOWED_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")   # 留空则允许所有 chat
+ALLOWED_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
 API_TIMEOUT = 30
 SEND_RETRIES = 3
-POLL_RETRIES = 3
 BACKOFF_BASE_SECONDS = 1.5
 INSUFFICIENT_PREFIX = "[证据不足"
 
+IDENTITY_MANAGER = IdentityManager()
+ACTIVE_IDENTITY = IDENTITY_MANAGER.load()
+SKILL_REGISTRY = SkillRegistry()
+LAST_SKILL_DEBUG: dict[str, dict] = {}
 
 TRIGGER_PATTERNS = [
     r"帮我研究\s*[：:，,]?\s*(.+)",
@@ -53,10 +44,7 @@ TRIGGER_PATTERNS = [
 ]
 
 
-# ── Telegram API helpers ───────────────────────────────────────────────────────
-
 def _escape_markdown(text: str) -> str:
-    """Escape Telegram MarkdownV2 special characters."""
     text = str(text or "")
     return re.sub(r"([_*!\[\]()~`>#+\-=|{}\\.\\\\])", r"\\\1", text)
 
@@ -79,11 +67,7 @@ def _api(method: str, payload: dict, *, retries: int = SEND_RETRIES) -> dict:
 
     def _request() -> dict:
         data = json.dumps(payload).encode()
-        req = urllib.request.Request(
-            url,
-            data=data,
-            headers={"Content-Type": "application/json"},
-        )
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=API_TIMEOUT) as response:
             body = json.loads(response.read())
         if not body.get("ok", False):
@@ -94,14 +78,7 @@ def _api(method: str, payload: dict, *, retries: int = SEND_RETRIES) -> dict:
 
 
 def send_message(chat_id: str, text: str) -> None:
-    _api(
-        "sendMessage",
-        {
-            "chat_id": chat_id,
-            "text": text,
-            "parse_mode": "MarkdownV2",
-        },
-    )
+    _api("sendMessage", {"chat_id": chat_id, "text": text, "parse_mode": "MarkdownV2"})
 
 
 def send_document(chat_id: str, file_path: str, caption: str = "") -> None:
@@ -124,11 +101,7 @@ def send_document(chat_id: str, file_path: str, caption: str = "") -> None:
             body += handle.read()
             body += f"\r\n--{boundary}--\r\n".encode()
 
-        req = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
-        )
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
         with urllib.request.urlopen(req, timeout=60) as response:
             result = json.loads(response.read())
         if not result.get("ok", False):
@@ -138,92 +111,128 @@ def send_document(chat_id: str, file_path: str, caption: str = "") -> None:
     _with_retries("Telegram sendDocument", _request, SEND_RETRIES)
 
 
-def _is_incomplete(value) -> bool:
-    text = str(value or "").strip()
-    return text in ("", "[需补充]") or text.startswith(INSUFFICIENT_PREFIX)
-
-
 def _delivery_decision(report: dict, review_result: dict) -> dict:
-    confidence = report.get("confidence", {}).get("level", "low")
-    works_cited = report.get("works_cited", [])
-    valid_citations = sum(1 for item in works_cited if "http" in str(item))
-    summary = report.get("executive_summary", {})
-    priority_matrix = report.get("priority_matrix", [])
-    evidenced_actions = [
-        action for action in priority_matrix
-        if str(action.get("evidence_link", "")).strip() not in ("", "[需补充]", "N/A")
-    ]
-
-    block_reasons = []
-    if confidence == "low":
-        block_reasons.append("报告总体置信度为低")
-    if valid_citations < 1:
-        block_reasons.append("没有可验证的公开来源 URL")
-    if _is_incomplete(summary.get("summary")) or _is_incomplete(summary.get("action")):
-        block_reasons.append("执行摘要或首要行动仍是证据不足状态")
-    if not evidenced_actions:
-        block_reasons.append("优先级矩阵没有可追溯证据")
-
-    if block_reasons:
-        return {"status": "block", "reasons": block_reasons}
-
-    downgrade_reasons = []
-    if not review_result.get("passed", False):
-        downgrade_reasons.append("质量审查未通过")
-    if confidence == "medium" and valid_citations < 2:
-        downgrade_reasons.append("报告总体置信度为中且公开来源偏少")
-
-    section_status = report.get("section_status", {})
-    low_sections = [
-        name for name, label in section_status.items()
-        if "证据不足" in str(label)
-    ]
-    if len(low_sections) >= 2:
-        downgrade_reasons.append("多个关键章节仍为低置信度")
-
-    if downgrade_reasons:
-        return {"status": "downgrade", "reasons": downgrade_reasons}
-
-    return {"status": "pass", "reasons": []}
+    from core.quality_gate import assess as assess_quality_gate
+    return assess_quality_gate(report, review_result)
 
 
-def _format_delivery_status(topic: str, result: dict, decision: dict) -> str:
+def _format_delivery_status(topic: str, result: dict, decision: dict, skill_name: str) -> str:
     score_line = (
         f"内容 {result['content_score']}/100 · "
         f"视觉 {result['visual_score']}/6 · "
         f"{'✅ 通过' if result['passed'] else '⚠️ 待改进'}"
     )
     if decision["status"] == "pass":
-        return f"*{_escape_markdown(topic)}* 营销研究报告\n{_escape_markdown(score_line)}"
+        return f"*{_escape_markdown(topic)}* 营销研究报告\n{_escape_markdown(score_line)}\nSkill: `{_escape_markdown(skill_name)}`"
     if decision["status"] == "downgrade":
-        reason_text = "；".join(decision["reasons"][:3])
+        reason_text = "；".join((decision.get("warnings") or decision.get("reasons") or [])[:3])
         return (
             f"*{_escape_markdown(topic)}* 低置信度报告\n"
             f"{_escape_markdown(score_line)}\n"
+            f"Skill: `{_escape_markdown(skill_name)}`\n"
             f"警示：{_escape_markdown(reason_text)}"
         )
-    reason_text = "；".join(decision["reasons"][:4])
+    reason_text = "；".join(decision.get("reasons", [])[:4])
     return (
         "报告已生成，但未按完整报告投递。\n"
         f"主题：*{_escape_markdown(topic)}*\n"
+        f"Skill: `{_escape_markdown(skill_name)}`\n"
         f"原因：{_escape_markdown(reason_text)}\n"
         "请补充更多公开来源后再重试。"
     )
 
 
-# ── Pipeline ───────────────────────────────────────────────────────────────────
+def _extract_topic(text: str) -> str | None:
+    for pattern in TRIGGER_PATTERNS:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            topic = match.group(1).strip()
+            if topic:
+                return topic
+    return None
 
-def do_research(chat_id: str, topic: str) -> None:
-    """在独立线程中运行完整 7 步 pipeline，完成后推送 PDF。"""
+
+def _route_skill(text: str, topic: str | None = None):
+    return SKILL_REGISTRY.route(text=text, topic=topic, identity=ACTIVE_IDENTITY)
+
+
+def _identity_text() -> str:
+    lines = [f"*Active Identity*: `{_escape_markdown(ACTIVE_IDENTITY['name'])}`"]
+    lines.append(f"*Role*: {_escape_markdown(ACTIVE_IDENTITY['role'])}")
+    lines.append(f"*Mission*: {_escape_markdown(ACTIVE_IDENTITY['mission'])}")
+    lines.append(f"*Tone*: {_escape_markdown(ACTIVE_IDENTITY['tone'])}")
+    lines.append(f"*Report Style*: {_escape_markdown(ACTIVE_IDENTITY['report_style'])}")
+    lines.append(f"*Domain Preferences*: {_escape_markdown(', '.join(ACTIVE_IDENTITY.get('domain_preferences', [])))}")
+    lines.append("*Available Identities*")
+    for name in IDENTITY_MANAGER.available():
+        lines.append(f"• `{_escape_markdown(name)}`")
+    return "\n".join(lines)
+
+
+def _skills_text() -> str:
+    summary = SKILL_REGISTRY.summary()
+    loaded = summary["loaded"]
+    skipped = summary["skipped"]
+    lines = [
+        f"*Identity*: `{_escape_markdown(ACTIVE_IDENTITY['name'])}`",
+        f"*Loaded Skills*: {len(loaded)}",
+    ]
+    for item in loaded[:10]:
+        lines.append(f"• `{_escape_markdown(item['name'])}` — {_escape_markdown('; '.join(item['reasons']))}")
+    lines.append(f"*Skipped Skills*: {len(skipped)}")
+    for item in skipped[:10]:
+        lines.append(f"• `{_escape_markdown(item['name'])}` — {_escape_markdown('; '.join(item['reasons']))}")
+    return "\n".join(lines)
+
+
+def _whichskill_text(query: str) -> str:
+    result = _route_skill(query, topic=query)
+    lines = [f"*Identity*: `{_escape_markdown(ACTIVE_IDENTITY['name'])}`"]
+    lines.append(f"*Selected Skill*: `{_escape_markdown(result.skill.name if result.skill else 'none')}`")
+    lines.append(f"*Domain*: `{_escape_markdown(result.domain)}`")
+    for reason in result.reasons:
+        lines.append(f"• {_escape_markdown(reason)}")
+    lines.append("*Diagnostics*")
+    for item in result.diagnostics[:5]:
+        status = "matched" if item["matched"] else "not matched"
+        lines.append(f"• `{_escape_markdown(item['name'])}` — {_escape_markdown(status)} — {_escape_markdown('; '.join(item['reasons'][:4]))}")
+    return "\n".join(lines)
+
+
+def _reload_state() -> str:
+    global ACTIVE_IDENTITY
+    ACTIVE_IDENTITY = IDENTITY_MANAGER.load(ACTIVE_IDENTITY.get("name"))
+    SKILL_REGISTRY.reload()
+    return f"{_identity_text()}\n\n{_skills_text()}"
+
+
+def _set_identity(name: str) -> str:
+    global ACTIVE_IDENTITY
+    if not IDENTITY_MANAGER.exists(name):
+        available = ", ".join(IDENTITY_MANAGER.available())
+        return f"未找到 identity: `{_escape_markdown(name)}`\n可用 identity: {_escape_markdown(available)}"
+    ACTIVE_IDENTITY = IDENTITY_MANAGER.load(name)
+    return f"已切换 identity 到 `{_escape_markdown(ACTIVE_IDENTITY['name'])}`\n{_identity_text()}"
+
+
+def do_research(chat_id: str, topic: str, skill_match) -> None:
     from core.researcher import collect_evidence
     from core.writer import generate_report_json
     from core.reviewer import review
+    from core.quality_gate import assess as assess_quality_gate
     from core.pdf_generator import generate as generate_pdf
+
+    skill_name = skill_match.skill.name if skill_match and skill_match.skill else "none"
+    skill_reason = "; ".join(skill_match.reasons[:4]) if skill_match else "no skill routing details"
 
     try:
         send_message(
             chat_id,
-            f"收到\\! 开始研究：*{_escape_markdown(topic)}*\n\n预计 1\\-3 分钟，完成后自动发送报告。",
+            f"收到\! 开始研究：*{_escape_markdown(topic)}*\n\n"
+            f"Identity: `{_escape_markdown(ACTIVE_IDENTITY['name'])}`\n"
+            f"Skill: `{_escape_markdown(skill_name)}`\n"
+            f"Why selected: {_escape_markdown(skill_reason)}\n\n"
+            "预计 1\-3 分钟，完成后自动发送报告。",
         )
 
         safe = re.sub(r"[^\w\u4e00-\u9fff]", "_", topic)[:30]
@@ -239,51 +248,54 @@ def do_research(chat_id: str, topic: str) -> None:
         competitor = build_competitor_map(evidence=evidence, insights=insights, topic=topic, output_dir=out)
         strategy = build_strategy(insights=insights, competitor=competitor, topic=topic, output_dir=out)
 
-        generate_report_json(
+        report = generate_report_json(
             topic=topic,
             evidence=evidence,
             insights=insights,
             competitor=competitor,
             strategy=strategy,
             output_dir=out,
+            agent_name=ACTIVE_IDENTITY["agent_name"],
+            identity=ACTIVE_IDENTITY,
         )
         report_json = out / "report.json"
 
         pdf_path = generate_pdf(report_json, out / "report.pdf")
         result = review(report_json)
+        gate_result = assess_quality_gate(report, result)
+        caption = _format_delivery_status(topic, result, gate_result, skill_name)
+        LAST_SKILL_DEBUG[chat_id] = {
+            "topic": topic,
+            "selected_skill": skill_name,
+            "identity": ACTIVE_IDENTITY["name"],
+            "reasons": skill_match.reasons if skill_match else [],
+            "diagnostics": skill_match.diagnostics if skill_match else [],
+        }
 
-        score_line = (
-            f"内容 {result['content_score']}/100 · "
-            f"视觉 {result['visual_score']}/6 · "
-            f"{'✅ 通过' if result['passed'] else '⚠️ 待改进'}"
-        )
-        caption = f"*{_escape_markdown(topic)}* 营销研究报告\n{_escape_markdown(score_line)}"
-
-        if pdf_path and Path(pdf_path).exists():
+        if gate_result["status"] == "block":
+            send_message(chat_id, caption)
+        elif pdf_path and Path(pdf_path).exists():
             send_document(chat_id, pdf_path, caption)
         else:
-            send_message(
-                chat_id,
-                f"{caption}\n\nPDF 渲染失败，请检查 Playwright 环境或渲染日志\\。",
-            )
+            send_message(chat_id, f"{caption}\n\nPDF 渲染失败，请检查 Playwright 环境或渲染日志。")
 
     except Exception as error:
         error_text = _escape_markdown(str(error))[:300]
         try:
             send_message(
                 chat_id,
-                "研究失败，报告未生成成功\\。\n"
+                "研究失败，报告未生成成功。\n"
                 f"主题：*{_escape_markdown(topic)}*\n"
+                f"Identity: `{_escape_markdown(ACTIVE_IDENTITY['name'])}`\n"
+                f"Skill: `{_escape_markdown(skill_name)}`\n"
                 f"错误：`{error_text}`\n"
-                "请检查服务日志后重试\\。",
+                "请检查服务日志后重试。",
             )
         except Exception as notify_error:
             print(f"[do_research][notify_failed] topic={topic!r} error={notify_error}")
         print(f"[do_research][failed] topic={topic!r} error={error}")
         raise
 
-
-# ── Bot loop ───────────────────────────────────────────────────────────────────
 
 def handle_message(msg: dict) -> None:
     chat_id = str(msg.get("chat", {}).get("id", ""))
@@ -298,25 +310,77 @@ def handle_message(msg: dict) -> None:
         send_message(
             chat_id,
             "*marketing\\_BOT*\n\n"
-            "发送研究主题，自动生成营销分析报告（PDF）\\。\n\n"
+            f"Identity: `{_escape_markdown(ACTIVE_IDENTITY['name'])}`\n"
+            f"Role: {_escape_markdown(ACTIVE_IDENTITY['role'])}\n\n"
+            "发送研究主题，自动生成营销分析报告（PDF）。\n\n"
+            "*调试命令*\n"
+            "• `/identity`\n"
+            "• `/setidentity saas-operator`\n"
+            "• `/skills`\n"
+            "• `/whichskill AI客服 SaaS`\n"
+            "• `/reloadskills`\n\n"
             "*用法示例*\n"
             "• `帮我研究 白酒品牌小红书营销`\n"
             "• `竞品分析 AI写作工具`\n"
-            "• `做个调研：新能源汽车`\n\n"
-            "配置 `BRAVE\\_API\\_KEY` 后可开启实时搜索\\。",
+            "• `做个调研：新能源汽车`",
         )
         return
 
-    for pattern in TRIGGER_PATTERNS:
-        match = re.search(pattern, text, re.IGNORECASE)
-        if match:
-            topic = match.group(1).strip()
-            if topic:
-                thread = threading.Thread(target=do_research, args=(chat_id, topic), daemon=True)
-                thread.start()
-            return
+    if text == "/identity":
+        send_message(chat_id, _identity_text())
+        return
 
-    send_message(chat_id, "发送「帮我研究 \\[主题\\]」开始生成报告\\。")
+    if text.startswith("/setidentity"):
+        name = text.replace("/setidentity", "", 1).strip()
+        if not name:
+            send_message(chat_id, "用法：`/setidentity <name>`")
+            return
+        send_message(chat_id, _set_identity(name))
+        return
+
+    if text == "/skills":
+        send_message(chat_id, _skills_text())
+        return
+
+    if text.startswith("/whichskill"):
+        query = text.replace("/whichskill", "", 1).strip()
+        if not query:
+            send_message(chat_id, "用法：`/whichskill <topic>`")
+            return
+        send_message(chat_id, _whichskill_text(query))
+        return
+
+    if text == "/reloadskills":
+        send_message(chat_id, _reload_state())
+        return
+
+    topic = _extract_topic(text)
+    if topic:
+        skill_match = _route_skill(text, topic=topic)
+        thread = threading.Thread(target=do_research, args=(chat_id, topic, skill_match), daemon=True)
+        thread.start()
+        return
+
+    skill_match = _route_skill(text, topic=text)
+    LAST_SKILL_DEBUG[chat_id] = {
+        "topic": text,
+        "selected_skill": skill_match.skill.name if skill_match.skill else "none",
+        "identity": ACTIVE_IDENTITY["name"],
+        "reasons": skill_match.reasons,
+        "diagnostics": skill_match.diagnostics,
+    }
+    send_message(
+        chat_id,
+        "发送「帮我研究 [主题]」开始生成报告。\n"
+        f"当前 identity：`{_escape_markdown(ACTIVE_IDENTITY['name'])}`\n"
+        f"当前最可能技能：`{_escape_markdown(skill_match.skill.name if skill_match.skill else 'none')}`\n"
+        f"原因：{_escape_markdown('; '.join(skill_match.reasons[:4]))}",
+    )
+
+
+def get_updates(offset: int) -> list[dict]:
+    payload = {"offset": offset, "timeout": 30}
+    return _api("getUpdates", payload).get("result", [])
 
 
 def main() -> None:
@@ -325,9 +389,12 @@ def main() -> None:
         return
 
     print("marketing_BOT started.")
-    print(f"  Token  : {TOKEN[:8]}...")
-    print(f"  Chat   : {ALLOWED_CHAT or '(all)'}")
-    print(f"  Search : {'Brave API' if os.getenv('BRAVE_API_KEY') else 'preset sources only'}")
+    print(f"  Token    : {TOKEN[:8]}...")
+    print(f"  Chat     : {ALLOWED_CHAT or '(all)'}")
+    print(f"  Identity : {ACTIVE_IDENTITY['name']} ({ACTIVE_IDENTITY['role']})")
+    print(f"  Skills   : {len(SKILL_REGISTRY.skills)} loaded / {len(SKILL_REGISTRY.skipped)} skipped")
+    for item in SKILL_REGISTRY.skipped[:10]:
+        print(f"  [skill skipped] {item.name}: {'; '.join(item.reasons)}")
 
     offset = 0
     while True:
