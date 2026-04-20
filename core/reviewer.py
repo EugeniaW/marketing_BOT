@@ -32,7 +32,7 @@ BLANK_MARKERS = {"[需补充]", "[数据不足，需人工补充]", None, "", "�
 def _is_blank(val) -> bool:
     if val is None:
         return True
-    if isinstance(val, str) and val.strip() in BLANK_MARKERS:
+    if isinstance(val, str) and (val.strip() in BLANK_MARKERS or val.strip().startswith("[证据不足")):
         return True
     if isinstance(val, list) and all(_is_blank(v) for v in val):
         return True
@@ -217,6 +217,7 @@ def _score_strategy(r: dict) -> tuple[int, list[str]]:
     pm = r.get("priority_matrix", [])
     ep = r.get("execution_plan", {})
     themes = r.get("content_opportunities", {}).get("themes", [])
+    strategic_options = r.get("strategic_options", [])
 
     # 优先级矩阵（0-8）
     real_pm = [a for a in pm if not _is_blank(a.get("action"))]
@@ -273,6 +274,8 @@ def _score_strategy(r: dict) -> tuple[int, list[str]]:
         theme_score = 0
         issues.append("内容主题为空")
 
+    if sum(1 for item in strategic_options if not _is_blank(item.get("option"))) < 2:
+        issues.append("strategic_options 少于 2 条，决策选择空间不足")
     score = pm_score + ep_score + theme_score
     return min(score, 20), issues
 
@@ -416,6 +419,20 @@ def _check_content_quality(report: dict) -> list[dict]:
             "check":    "CQ6 策略证据检查",
             "issue":    "priority_matrix 所有条目的 evidence_link 均为空或 N/A——策略与数据证据完全脱钩",
             "severity": "error",
+        })
+
+    if not report.get("why_now") or _is_blank(report.get("why_now", {}).get("summary")):
+        issues.append({
+            "check": "CQ7 Why Now 检查",
+            "issue": "why_now.summary 为空或证据不足，无法支撑时机判断",
+            "severity": "error",
+        })
+
+    if len(report.get("assumption_log", [])) == 0:
+        issues.append({
+            "check": "CQ8 Assumption Log 检查",
+            "issue": "assumption_log 为空——未显式记录待验证假设",
+            "severity": "warning",
         })
 
     return issues

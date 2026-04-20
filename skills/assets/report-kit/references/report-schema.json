@@ -1,142 +1,31 @@
 {
-  "$schema": "report-schema v4.1",
-  "_note": "完整 report.json 字段定义。Step 4 输出此格式，pdf-renderer 直接消费。",
-
-  "title": "string — 报告标题（≤20字）",
-  "subtitle": "string — 核心结论句（≤40字，是判断不是描述）",
-  "cover_context": "string — 研究背景与目的（≤120字，说明为何做这份报告）",
-
-  "meta": {
-    "date": "YYYY-MM-DD",
-    "platform": "研究平台，如 小红书 / 抖音",
-    "sources": "数据来源机构列表，逗号分隔",
-    "version": "vX.Y",
-    "agent_name": "string",
-    "report_type": "string — 如 营销增长报告"
+  "$schema": "report-schema universal-v1",
+  "_note": "跨品类营销情报报告统一 schema。内部 universal sections + renderer compatibility fields 共存。",
+  "domain_profile": {
+    "market_type": "consumer_goods | saas | cross_border_brand | platform_product | b2b_service | general",
+    "label": "string",
+    "buyer_chain_labels": ["string x3"],
+    "segment_lens": ["string x3"],
+    "demand_driver_lens": ["string x4"],
+    "router_reason": "string"
   },
-
-  "executive_summary": {
-    "summary": "string — 执行摘要（≤150字，第一句必须是判断句）",
-    "opportunity": "string — 核心机会（≤30字）",
-    "risk": "string — 主要风险（≤30字）",
-    "action": "string — 首要行动（≤30字，本周内可执行）"
+  "evidence_model": {
+    "summary": "object — evidence counts",
+    "section_coverage": "object — 0-100 coverage per decision-critical section",
+    "appendix": "array — fact/observation ledger",
+    "assumptions": "array — unverified assumptions"
   },
-
-  "market_overview": {
-    "metrics": [
-      {
-        "name": "指标名称",
-        "value": "数值（带单位）",
-        "desc": "说明（≤35字，必须包含来源引用 [N]）"
-      }
-    ],
-    "_note": "metrics 必须4条，每条 desc 要有 [N] 引用",
-    "trend_summary": "string — 趋势判断（≤80字，含引用）",
-    "marketing_implications": ["string x3 — 对营销的具体意义"]
-  },
-
-  "personas": [
-    {
-      "name": "Persona 名称（带职业标签）",
-      "profile": "年龄/职业/城市（≤20字）",
-      "pain": "核心痛点（≤25字）",
-      "content_preference": "内容偏好（≤20字）",
-      "platform_preference": "主要平台",
-      "trigger_scene": "触发场景（≤20字）",
-      "decision_trigger": "决策触发器 — 什么情况下会下单（≤30字）",
-      "conversion_friction": "转化阻力 — 为什么看了不下单（≤30字）",
-      "strategy": "针对该 persona 的内容策略（≤25字）"
-    }
-  ],
-  "_personas_note": "必须3条 persona",
-
-  "content_opportunities": {
-    "themes": [
-      {
-        "theme": "栏目名称（≤10字）",
-        "need": "用户场景/需求（≤20字）",
-        "platform": "适合平台",
-        "format": "内容形式（图文/视频/等）",
-        "title_template": "可直接用的标题公式（含数字/疑问/反差）",
-        "success_signal": "成功信号 — 什么指标说明这个方向对了（≤25字）"
-      }
-    ],
-    "_themes_note": "必须3条 theme",
-    "viral_patterns": {
-      "high_click_title": "高点击标题公式（≤30字）",
-      "high_save_structure": "高收藏内容结构（≤30字）",
-      "high_conversion_structure": "高转化内容结构（≤30字）"
-    },
-    "blue_ocean_angles": ["string x3 — 竞品未涉足的蓝海切口（≤30字/条）"]
-  },
-
-  "competitor_marketing": [
-    {
-      "brand": "品牌名",
-      "platform": "主阵地",
-      "strategy": "内容打法（≤25字）",
-      "effective_move": "有效动作（≤25字，可借鉴的）",
-      "avoid_copying": "不建议照搬（≤25字，为什么）"
-    }
-  ],
-  "_competitor_note": "必须3-5条",
-  "competitor_conclusion": "string — 可攻击空位结论（≤60字）",
-
-  "creator_strategy": {
-    "rows": [
-      {
-        "type": "达人类型",
-        "size": "粉丝量级",
-        "goal": "合作目标（≤20字）",
-        "cooperation": "合作方式（≤20字）",
-        "budget": "预算区间"
-      }
-    ],
-    "_rows_note": "必须3条（头部/腰部/素人）",
-    "suggestions": ["string x3 — 执行建议（具体可操作，含筛选标准）"]
-  },
-
-  "priority_matrix": [
-    {
-      "action": "策略动作（≤20字）",
-      "impact": "预期效果（≤25字）",
-      "difficulty": "低/中/高",
-      "budget": "预算",
-      "priority": "P1/P2/P3",
-      "note": "备注（≤20字）"
-    }
-  ],
-  "_matrix_note": "必须4条，P1≥2条",
-
-  "execution_plan": {
-    "day_1_3": ["string x3 — 具体产出物，不是方向"],
-    "day_4_7": ["string x3"],
-    "ongoing": ["string x3"]
-  },
-
-  "kpis": [
-    {
-      "name": "指标名称",
-      "definition": "定义（≤25字）",
-      "target": "目标值（含参照基准）",
-      "cycle": "复盘周期",
-      "adjustment": "未达目标的调整动作（≤20字）"
-    }
-  ],
-  "_kpis_note": "必须3条",
-
-  "final_conclusion": {
-    "top_1": "最优先（≤30字）",
-    "top_2": "第二优先（≤30字）",
-    "top_3": "第三优先（≤30字）",
-    "avoid_1": "暂不建议（≤30字，原因）",
-    "avoid_2": "另一项不建议（≤30字）"
-  },
-
-  "methodology_note": "string — 方法说明（120-200字：观察窗口+来源类型+证据缺口）",
-
-  "works_cited": [
-    "string — '[序号]. 机构. 标题. 平台, 访问日期: YYYY-MM-DD, URL'"
-  ],
-  "_works_cited_note": "必须≥3条，每条有URL，对应正文 [N] 引用"
+  "why_now": {"summary": "string", "confidence": "high|medium|low"},
+  "problem_framing": {"summary": "string", "market_type": "string"},
+  "market_attractiveness": {"verdict": "string", "confidence": "high|medium|low"},
+  "demand_drivers": [{"driver": "string", "confidence": "high|medium|low"}],
+  "customer_segments": [{"segment": "string", "need_state": "string", "decision_trigger": "string", "blocking_friction": "string"}],
+  "competitor_landscape": {"summary": "string", "open_space": "string", "players": "array"},
+  "strategic_options": [{"option": "string", "thesis": "string", "tradeoff": "string", "confidence": "high|medium|low"}],
+  "priority_matrix": [{"action": "string", "impact": "string", "why_now": "string", "evidence_link": "string"}],
+  "key_risks": [{"risk": "string", "mitigation": "string"}],
+  "action_plan_90_days": {"days_1_30": ["string"], "days_31_60": ["string"], "days_61_90": ["string"]},
+  "evidence_appendix": [{"id": "string", "type": "fact|observation", "content": "string", "url": "string"}],
+  "assumption_log": [{"assumption": "string", "status": "validated|hypothesis|unverified"}],
+  "renderer_compatibility": "Legacy market_overview/personas/content_opportunities/... fields remain populated for the current PDF renderer."
 }

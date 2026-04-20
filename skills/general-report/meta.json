@@ -1,0 +1,11 @@
+{
+  "name": "general-report",
+  "description": "Default cross-domain report generation skill for broad marketing research requests.",
+  "enabled": true,
+  "action": "generate_report",
+  "triggers": ["研究", "调研", "report", "market", "marketing", "analysis"],
+  "entry_phrases": ["帮我研究", "做个调研", "市场分析", "deep research"],
+  "domains": ["general", "consumer_goods", "cross_border_brand", "platform_product", "b2b_service"],
+  "identity_compatibility": ["all"],
+  "priority": 50
+}

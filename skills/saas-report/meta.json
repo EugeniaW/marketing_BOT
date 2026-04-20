@@ -1,0 +1,11 @@
+{
+  "name": "saas-report",
+  "description": "Specialized report-routing skill for SaaS, software, AI tools, APIs, and workflow products.",
+  "enabled": true,
+  "action": "generate_report",
+  "triggers": ["saas", "software", "crm", "api", "ai tool", "workflow", "developer tool"],
+  "entry_phrases": ["saas report", "software market", "ai tool", "api product"],
+  "domains": ["saas"],
+  "identity_compatibility": ["default", "saas-operator"],
+  "priority": 80
+}
