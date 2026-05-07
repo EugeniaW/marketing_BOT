@@ -25,7 +25,8 @@ venv/
 # OpenClaw internal
 .openclaw/
 research/
-
+!tests/fixtures/**
+!tests/fixtures/scenario_suite/**
 
 # OpenClaw workspace meta (not part of this project)
 AGENTS.md
@@ -39,8 +40,11 @@ memory/
 
 reports/
 
-reports/
+tmp_*/
+logs/
+node_modules/
 
-reports/
-
-reports/
+# Keep canonical multi-agent shared context code
+!memory/
+!memory/__init__.py
+!memory/shared_context.py

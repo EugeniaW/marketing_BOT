@@ -1,0 +1,60 @@
+{
+  "generated_at": "2026-05-07",
+  "source_fact_count": 3,
+  "market_signals": [
+    {
+      "signal": "高端护肤在中国仍然是强品牌和强渠道驱动市场，La Mer、Estée Lauder、Tom Ford 等国际品牌在中国内地继续获得份额。",
+      "key_number": null,
+      "evidence_ref": [
+        "facts[0]"
+      ],
+      "confidence": "high"
+    },
+    {
+      "signal": "11.11 等大促节点中，抖音、京东和天猫的排名表现说明平台内容和货架协同仍是高端护肤增长关键。",
+      "key_number": "11.11",
+      "evidence_ref": [
+        "facts[1]"
+      ],
+      "confidence": "high"
+    },
+    {
+      "signal": "Yatsen 护肤业务的高速增长说明本土高端护肤仍有升级空间，但需要更强的成分信任和品牌故事。",
+      "key_number": "51.9%",
+      "evidence_ref": [
+        "facts[2]"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "user_decision_patterns": [
+    {
+      "pattern": "高端护肤消费者购买时既看功效与安全感，也看品牌符号和渠道信任。",
+      "trigger": "大促节点或新品上市",
+      "friction": "同质化成分叙事与真伪信任问题",
+      "evidence_ref": [
+        "facts[1]",
+        "facts[2]"
+      ]
+    }
+  ],
+  "contrarian_findings": [
+    {
+      "claim": "高端护肤的增长并不只是国际大牌游戏，本土品牌升级窗口仍然存在。",
+      "why_contrarian": "很多判断默认高端市场被国际品牌锁定，但本土护肤收入增长显示仍有可攻空间。",
+      "evidence_ref": [
+        "facts[2]"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "data_gaps": [
+    {
+      "description": "缺少核心客群复购数据",
+      "impact": "medium",
+      "handling": "补充会员分层与复购样本"
+    }
+  ],
+  "insight_summary": "高端护肤更适合围绕信任、功效证明和平台协同来建立商业策略。",
+  "topic": "高端护肤品牌电商增长"
+}
