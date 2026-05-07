@@ -7,6 +7,8 @@ import json
 import re
 from pathlib import Path
 
+from core.report_schema import normalize_action_plan
+
 _DEFAULT_SCALE: float = 0.82
 _COVER_CONTEXT_MAX_CHARS: int = 120
 ROOT = Path(__file__).parent.parent
@@ -113,13 +115,11 @@ def flatten(data: dict) -> dict:
         f[f"key_risk_{i}"] = item.get("risk", "")
         f[f"key_risk_{i}_mitigation"] = item.get("mitigation", "")
 
-    action_plan = data.get("action_plan_90_days", {})
-    for i, item in enumerate(action_plan.get("days_1_30", [])[:3], 1):
-        f[f"days_1_30_{i}"] = item
-    for i, item in enumerate(action_plan.get("days_31_60", [])[:3], 1):
-        f[f"days_31_60_{i}"] = item
-    for i, item in enumerate(action_plan.get("days_61_90", [])[:3], 1):
-        f[f"days_61_90_{i}"] = item
+    action_plan = normalize_action_plan(data.get("action_plan_90_days", []))
+    for phase_index, prefix in enumerate(("days_1_30", "days_31_60", "days_61_90")):
+        phase = action_plan[phase_index] if phase_index < len(action_plan) else {}
+        for item_index, item in enumerate(phase.get("key_actions", [])[:3], 1):
+            f[f"{prefix}_{item_index}"] = item
 
     assumptions = data.get("assumption_log", [])
     for i, item in enumerate(assumptions[:4], 1):

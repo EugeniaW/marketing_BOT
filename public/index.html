@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>marketing_BOT Commercial Strategy</title>
+  <style>
+    :root {
+      --bg: #efe7d9;
+      --panel: rgba(255, 251, 245, 0.94);
+      --ink: #1d241f;
+      --muted: #5f655f;
+      --accent: #8d3a16;
+      --accent-soft: #f2d7c7;
+      --line: #d8c8b5;
+      --warn: #7d1b1b;
+      --ok: #2f6b3c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Iowan Old Style", "Palatino Linotype", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(141, 58, 22, 0.12), transparent 30%),
+        linear-gradient(180deg, #f7f1e7 0%, #ebdfce 100%);
+    }
+    .shell { max-width: 1240px; margin: 0 auto; padding: 28px 18px 48px; }
+    .hero, .grid { display: grid; gap: 18px; }
+    .hero { grid-template-columns: 1.2fr 0.9fr; }
+    .grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .panel, .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(29, 36, 31, 0.07);
+    }
+    .panel { padding: 24px; }
+    .card { padding: 18px; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    h1 { font-size: clamp(2rem, 4vw, 3.8rem); line-height: 0.95; }
+    h2 { font-size: 1.3rem; }
+    p, li { color: var(--muted); line-height: 1.55; }
+    form { display: grid; gap: 12px; }
+    input, button {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      font: inherit;
+    }
+    button { background: var(--accent); color: white; cursor: pointer; }
+    .hidden { display: none; }
+    .trace { display: grid; gap: 12px; }
+    .trace-step { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(135deg, white, var(--accent-soft)); }
+    .list { margin: 0; padding-left: 18px; }
+    .status-ok { color: var(--ok); }
+    .status-warn { color: var(--warn); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .section { margin-top: 22px; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.85rem; }
+    .empty-state {
+      margin: 0;
+      padding: 14px 16px;
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.55);
+      color: var(--muted);
+    }
+    @media (max-width: 920px) { .hero { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="panel">
+        <p class="pill">Coordinator + Skill Registry + Shared Context + Trace</p>
+        <h1>Commercial Strategy Generator</h1>
+        <p>This workflow turns evidence into business signals, chooses a target segment and strategic route, scores actions by commercial value, and blocks weak reports from pretending to be production-ready.</p>
+      </div>
+      <div class="panel">
+        <form id="strategy-form">
+          <input id="topic" name="topic" placeholder="Example: 白酒" required />
+          <input id="platform" name="platform" placeholder="Primary platform" value="小红书 / 抖音" />
+          <button type="submit">Generate Commercial Strategy</button>
+        </form>
+        <p id="status">Idle.</p>
+      </div>
+    </section>
+
+    <section id="results" class="hidden">
+      <div class="grid section">
+        <div class="card"><h3>Executive Summary</h3><p id="summary"></p></div>
+        <div class="card"><h3>Business Diagnosis</h3><p id="diagnosis"></p></div>
+        <div class="card"><h3>Recommended Strategy</h3><p id="recommendation"></p></div>
+        <div class="card"><h3>Target Segment</h3><p id="target"></p></div>
+      </div>
+
+      <div class="panel section">
+        <h2>Strategic Options</h2>
+        <div id="options" class="grid"></div>
+      </div>
+
+      <div class="panel section">
+        <h2>Priority Matrix</h2>
+        <table>
+          <thead>
+            <tr><th>Action</th><th>Priority</th><th>Impact</th><th>Confidence</th><th>Effort</th><th>Time to Learn</th><th>Strategic Fit</th><th>Why</th></tr>
+          </thead>
+          <tbody id="priority-body"></tbody>
+        </table>
+      </div>
+
+      <div class="panel section">
+        <h2>90-Day Action Plan</h2>
+        <div id="plan" class="grid"></div>
+      </div>
+
+      <div class="panel section">
+        <h2>Risks And Assumptions</h2>
+        <div id="risks" class="grid"></div>
+      </div>
+
+      <div class="panel section">
+        <h2>Evidence Table</h2>
+        <table>
+          <thead>
+            <tr><th>Signal</th><th>Business Implication</th><th>Evidence Ref</th><th>Confidence</th><th>Source Type</th></tr>
+          </thead>
+          <tbody id="evidence-body"></tbody>
+        </table>
+      </div>
+
+      <div class="panel section">
+        <h2>Quality Gate Issues</h2>
+        <p id="gate-status"></p>
+        <ul id="gate-issues" class="list"></ul>
+      </div>
+
+      <div class="panel section">
+        <h2>Agent Execution Trace</h2>
+        <div id="trace" class="trace"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById("strategy-form");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      statusEl.textContent = "Running commercial strategy pipeline...";
+      resultsEl.classList.add("hidden");
+      const payload = {
+        topic: document.getElementById("topic").value,
+        platform: document.getElementById("platform").value || "小红书 / 抖音",
+        skip_pdf: true
+      };
+      try {
+        const response = await fetch("/generate-strategy", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        renderResult(data);
+        statusEl.textContent = `Completed. Output saved to ${data.output_dir}`;
+      } catch (error) {
+        statusEl.textContent = `Request failed: ${error.message}`;
+      }
+    });
+
+    function safeText(value, fallback = "") {
+      if (value === null || value === undefined) return fallback;
+      if (typeof value === "string") return value;
+      if (typeof value === "number" || typeof value === "boolean") return String(value);
+      return fallback;
+    }
+
+    function normalizeStringList(raw) {
+      if (Array.isArray(raw)) return raw.map((item) => safeText(item)).filter(Boolean);
+      if (typeof raw === "string") return raw ? [raw] : [];
+      if (raw && typeof raw === "object") return Object.values(raw).map((item) => safeText(item)).filter(Boolean);
+      return [];
+    }
+
+    function phaseLabel(key, index) {
+      const mapping = {
+        days_1_30: "Phase 1: Validation",
+        days_31_60: "Phase 2: Content + Channel Launch",
+        days_61_90: "Phase 3: Conversion / Retention"
+      };
+      if (mapping[key]) return mapping[key];
+      if (typeof key === "string" && key.trim()) return key;
+      return `Phase ${index + 1}`;
+    }
+
+    function normalizeObjectArray(raw, mapper) {
+      try {
+        if (Array.isArray(raw)) return raw.filter(Boolean);
+        if (raw && typeof raw === "object") {
+          return Object.entries(raw).map(([key, value], index) => mapper(key, value, index)).filter(Boolean);
+        }
+      } catch (_error) {
+        return [];
+      }
+      return [];
+    }
+
+    function normalizeActionPlan(raw) {
+      try {
+        if (Array.isArray(raw)) {
+          return raw.filter(Boolean).map((item, index) => ({
+            phase: safeText(item?.phase, `Phase ${index + 1}`),
+            objective: safeText(item?.objective),
+            key_actions: normalizeStringList(item?.key_actions),
+            owner: safeText(item?.owner),
+            success_metric: safeText(item?.success_metric),
+            risk: safeText(item?.risk),
+            evidence_or_assumption: safeText(item?.evidence_or_assumption)
+          }));
+        }
+        if (raw && typeof raw === "object") {
+          return Object.entries(raw).map(([key, value], index) => {
+            const item = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+            return {
+              phase: safeText(item.phase, phaseLabel(key, index)),
+              objective: safeText(item.objective),
+              key_actions: normalizeStringList(item.key_actions ?? item.actions ?? item.items ?? value),
+              owner: safeText(item.owner),
+              success_metric: safeText(item.success_metric ?? item.metric),
+              risk: safeText(item.risk),
+              evidence_or_assumption: safeText(item.evidence_or_assumption ?? item.assumption)
+            };
+          });
+        }
+      } catch (_error) {
+        return [];
+      }
+      return [];
+    }
+
+    function normalizeStrategicOptions(raw) {
+      return normalizeObjectArray(raw, (key, value) => {
+        const item = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        return {
+          option: safeText(item.option ?? item.name, safeText(key)),
+          thesis: safeText(item.thesis ?? value),
+          upside: safeText(item.upside ?? item.why_chosen),
+          risk: safeText(item.risk ?? item.execution_risk ?? item.tradeoff),
+          confidence: safeText(item.confidence)
+        };
+      });
+    }
+
+    function normalizePriorityMatrix(raw) {
+      return normalizeObjectArray(raw, (key, value) => {
+        const item = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        return {
+          action: safeText(item.action, safeText(key)),
+          priority: safeText(item.priority),
+          impact: safeText(item.impact ?? value),
+          confidence: safeText(item.confidence),
+          effort: safeText(item.effort ?? item.difficulty),
+          time_to_learn: safeText(item.time_to_learn),
+          strategic_fit: safeText(item.strategic_fit),
+          why_prioritized: safeText(item.why_prioritized ?? item.why_now)
+        };
+      });
+    }
+
+    function normalizeEvidenceTable(raw) {
+      return normalizeObjectArray(raw, (key, value) => {
+        const item = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        return {
+          signal: safeText(item.signal, safeText(key)),
+          business_implication: safeText(item.business_implication ?? value),
+          evidence_ref: safeText(item.evidence_ref),
+          confidence: safeText(item.confidence),
+          source_type: safeText(item.source_type)
+        };
+      });
+    }
+
+    function normalizeRisksAndAssumptions(raw) {
+      try {
+        if (Array.isArray(raw)) return raw.filter(Boolean);
+        if (!raw || typeof raw !== "object") return [];
+        if (Array.isArray(raw.key_risks) || Array.isArray(raw.assumptions)) {
+          return [
+            {
+              title: "Key Risks",
+              items: normalizeStringList(raw.key_risks)
+            },
+            {
+              title: "Assumptions",
+              items: normalizeStringList(raw.assumptions)
+            }
+          ].filter((section) => section.items.length > 0);
+        }
+        return Object.entries(raw).map(([key, value]) => ({
+          title: key,
+          items: normalizeStringList(value)
+        })).filter((section) => section.items.length > 0);
+      } catch (_error) {
+        return [];
+      }
+    }
+
+    function renderGridEmptyState(root, message) {
+      root.innerHTML = `<p class="empty-state">${message}</p>`;
+    }
+
+    function renderTableEmptyState(root, columnCount, message) {
+      root.innerHTML = `<tr><td colspan="${columnCount}"><p class="empty-state">${message}</p></td></tr>`;
+    }
+
+    function renderResult(data) {
+      const report = data.report || {};
+      const gate = data.gate_result || {};
+      const strategicOptions = normalizeStrategicOptions(report.strategic_options);
+      const priorityMatrix = normalizePriorityMatrix(report.priority_matrix);
+      const actionPlan = normalizeActionPlan(report.action_plan_90_days);
+      const evidenceTable = normalizeEvidenceTable(report.evidence_table);
+      const risksAndAssumptions = normalizeRisksAndAssumptions(report.risks_and_assumptions);
+
+      document.getElementById("summary").textContent = report.executive_summary?.summary || "No executive summary available.";
+      document.getElementById("diagnosis").textContent = report.business_diagnosis?.diagnosis || "No diagnosis available.";
+      document.getElementById("recommendation").textContent = report.recommended_strategy?.recommendation || "No recommendation available.";
+      document.getElementById("target").textContent = report.target_customer?.primary_segment || "No primary segment available.";
+
+      const optionsRoot = document.getElementById("options");
+      optionsRoot.innerHTML = "";
+      if (!strategicOptions.length) {
+        renderGridEmptyState(optionsRoot, "No strategic options available.");
+      }
+      strategicOptions.forEach((option) => {
+        const node = document.createElement("div");
+        node.className = "card";
+        node.innerHTML = `<h3>${option.option || "Option"}</h3><p>${option.thesis || ""}</p><p><strong>Upside:</strong> ${option.upside || "Not provided."}</p><p><strong>Risk:</strong> ${option.risk || "Not provided."}</p><p><strong>Confidence:</strong> ${option.confidence || "unknown"}</p>`;
+        optionsRoot.appendChild(node);
+      });
+
+      const priorityBody = document.getElementById("priority-body");
+      priorityBody.innerHTML = "";
+      if (!priorityMatrix.length) {
+        renderTableEmptyState(priorityBody, 8, "No priority matrix rows available.");
+      }
+      priorityMatrix.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${row.action || ""}</td><td>${row.priority || ""}</td><td>${row.impact || ""}</td><td>${row.confidence || ""}</td><td>${row.effort || ""}</td><td>${row.time_to_learn || ""}</td><td>${row.strategic_fit || ""}</td><td>${row.why_prioritized || ""}</td>`;
+        priorityBody.appendChild(tr);
+      });
+
+      const planRoot = document.getElementById("plan");
+      planRoot.innerHTML = "";
+      if (!actionPlan.length) {
+        renderGridEmptyState(planRoot, "No 90-day action plan available.");
+      }
+      actionPlan.forEach((phase) => {
+        const node = document.createElement("div");
+        node.className = "card";
+        node.innerHTML = `<h3>${phase.phase || "Phase"}</h3><p><strong>Objective:</strong> ${phase.objective || "Not provided."}</p><p><strong>Owner:</strong> ${phase.owner || "Not provided."}</p><p><strong>Metric:</strong> ${phase.success_metric || "Not provided."}</p><p><strong>Risk:</strong> ${phase.risk || "Not provided."}</p><p><strong>Evidence / Assumption:</strong> ${phase.evidence_or_assumption || "Not provided."}</p><ul class="list">${phase.key_actions.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+        planRoot.appendChild(node);
+      });
+
+      const risksRoot = document.getElementById("risks");
+      risksRoot.innerHTML = "";
+      if (!risksAndAssumptions.length) {
+        renderGridEmptyState(risksRoot, "No explicit risks or assumptions available.");
+      }
+      risksAndAssumptions.forEach((section) => {
+        const node = document.createElement("div");
+        node.className = "card";
+        node.innerHTML = `<h3>${section.title || "Risks / Assumptions"}</h3><ul class="list">${(section.items || []).map((item) => `<li>${item}</li>`).join("")}</ul>`;
+        risksRoot.appendChild(node);
+      });
+
+      const evidenceBody = document.getElementById("evidence-body");
+      evidenceBody.innerHTML = "";
+      if (!evidenceTable.length) {
+        renderTableEmptyState(evidenceBody, 5, "No evidence rows available.");
+      }
+      evidenceTable.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${row.signal || ""}</td><td>${row.business_implication || ""}</td><td>${row.evidence_ref || ""}</td><td>${row.confidence || ""}</td><td>${row.source_type || ""}</td>`;
+        evidenceBody.appendChild(tr);
+      });
+
+      const gateStatus = document.getElementById("gate-status");
+      gateStatus.textContent = `Status: ${gate.status || data.gate_status || "unknown"}`;
+      gateStatus.className = gate.status === "pass" ? "status-ok" : "status-warn";
+      const gateIssues = document.getElementById("gate-issues");
+      gateIssues.innerHTML = "";
+      const gateMessages = [...(Array.isArray(gate.issues) ? gate.issues : []), ...(Array.isArray(gate.warnings) ? gate.warnings : [])];
+      if (!gateMessages.length) {
+        const li = document.createElement("li");
+        li.textContent = "No gate issues reported.";
+        gateIssues.appendChild(li);
+      }
+      gateMessages.forEach((issue) => {
+        const li = document.createElement("li");
+        li.textContent = issue;
+        gateIssues.appendChild(li);
+      });
+
+      const traceRoot = document.getElementById("trace");
+      traceRoot.innerHTML = "";
+      const executionTrace = Array.isArray(data.execution_trace) ? data.execution_trace : [];
+      if (!executionTrace.length) {
+        renderGridEmptyState(traceRoot, "No execution trace available.");
+      }
+      executionTrace.forEach((step) => {
+        const node = document.createElement("div");
+        node.className = "trace-step";
+        node.innerHTML = `<strong>${step.skill || "unknown skill"}</strong><p>${step.timestamp || ""}</p><p>Input keys: ${(step.input_summary?.available_keys || []).join(", ")}</p><p>Output keys: ${(step.output_summary?.keys || []).join(", ")}</p>`;
+        traceRoot.appendChild(node);
+      });
+
+      resultsEl.classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>

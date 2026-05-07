@@ -24,7 +24,7 @@
   "strategic_options": [{"option": "string", "thesis": "string", "tradeoff": "string", "confidence": "high|medium|low"}],
   "priority_matrix": [{"action": "string", "impact": "string", "why_now": "string", "evidence_link": "string"}],
   "key_risks": [{"risk": "string", "mitigation": "string"}],
-  "action_plan_90_days": {"days_1_30": ["string"], "days_31_60": ["string"], "days_61_90": ["string"]},
+  "action_plan_90_days": [{"phase": "string", "objective": "string", "key_actions": ["string"], "owner": "string", "success_metric": "string", "risk": "string", "evidence_or_assumption": "string"}],
   "evidence_appendix": [{"id": "string", "type": "fact|observation", "content": "string", "url": "string"}],
   "assumption_log": [{"assumption": "string", "status": "validated|hypothesis|unverified"}],
   "renderer_compatibility": "Legacy market_overview/personas/content_opportunities/... fields remain populated for the current PDF renderer."

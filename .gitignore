@@ -46,3 +46,10 @@ reports/
 reports/
 
 tmp_*/
+.env
+__pycache__/
+*.pyc
+logs/
+research/
+node_modules/
+.DS_Store

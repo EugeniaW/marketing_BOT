@@ -236,27 +236,51 @@ def _build_risks(domain_profile: dict, gaps: list[dict], source_quality: dict) -
     return risks
 
 
-def _build_plan(domain_profile: dict, recommended_option: dict | None, risks: list[dict]) -> dict:
+def _build_plan(domain_profile: dict, recommended_option: dict | None, risks: list[dict]) -> list[dict]:
     tracks = domain_profile.get("action_plan_tracks", [])
     option_name = recommended_option.get("option") if recommended_option else "核心方向"
     sequence = recommended_option.get("sequence_of_moves", []) if recommended_option else []
-    return {
-        "days_1_30": [
-            f"围绕 {option_name} 明确首轮假设和目标买方链路。",
-            f"完成 {tracks[0] if tracks else 'focus'} 的证据补强与资产准备。",
-            sequence[0] if len(sequence) > 0 else "建立 30 天验证清单。",
-        ],
-        "days_31_60": [
-            f"把首轮验证沉淀为 {tracks[1] if len(tracks) > 1 else 'proof'} 资产。",
-            sequence[1] if len(sequence) > 1 else "扩大高信号动作，停止低信号尝试。",
-            f"对关键风险进行针对性对冲：{risks[0]['mitigation'] if risks else '补强数据。'}",
-        ],
-        "days_61_90": [
-            f"把 {tracks[2] if len(tracks) > 2 else 'channel test'} 转成可复制动作。",
-            sequence[2] if len(sequence) > 2 else "决定是否放大预算与组织投入。",
-            f"刷新 assumption log，并决定下一轮 {tracks[3] if len(tracks) > 3 else 'measurement'} 重点。",
-        ],
-    }
+    return [
+        {
+            "phase": "Phase 1: Validation",
+            "objective": f"Validate that {option_name} can win with a clear buyer, message, and proof path.",
+            "key_actions": [
+                f"围绕 {option_name} 明确首轮假设和目标买方链路。",
+                f"完成 {tracks[0] if tracks else 'focus'} 的证据补强与资产准备。",
+                sequence[0] if len(sequence) > 0 else "建立 30 天验证清单。",
+            ],
+            "owner": "Strategy Lead",
+            "success_metric": "One buyer-message path shows stronger qualified demand or conversion intent than the baseline.",
+            "risk": risks[0]["risk"] if risks else "关键验证信号不足。",
+            "evidence_or_assumption": risks[0]["mitigation"] if risks else "Assumes the initial evidence is strong enough to run a focused validation sprint.",
+        },
+        {
+            "phase": "Phase 2: Content + Channel Launch",
+            "objective": "Turn the winning route into repeatable content, channel, and proof assets.",
+            "key_actions": [
+                f"把首轮验证沉淀为 {tracks[1] if len(tracks) > 1 else 'proof'} 资产。",
+                sequence[1] if len(sequence) > 1 else "扩大高信号动作，停止低信号尝试。",
+                f"对关键风险进行针对性对冲：{risks[0]['mitigation'] if risks else '补强数据。'}",
+            ],
+            "owner": "Channel Lead",
+            "success_metric": "At least one channel-motion pair generates stable weekly qualified demand with traceable evidence.",
+            "risk": risks[1]["risk"] if len(risks) > 1 else "渠道放大可能早于证据成熟度。",
+            "evidence_or_assumption": risks[1]["mitigation"] if len(risks) > 1 else "Assumes the validation result can be translated into channel-specific assets without major friction.",
+        },
+        {
+            "phase": "Phase 3: Conversion / Retention",
+            "objective": "Convert the early win into a measurable conversion and retention system.",
+            "key_actions": [
+                f"把 {tracks[2] if len(tracks) > 2 else 'channel test'} 转成可复制动作。",
+                sequence[2] if len(sequence) > 2 else "决定是否放大预算与组织投入。",
+                f"刷新 assumption log，并决定下一轮 {tracks[3] if len(tracks) > 3 else 'measurement'} 重点。",
+            ],
+            "owner": "Growth / Ops Lead",
+            "success_metric": "Conversion quality and repeat behavior both improve against the Phase 2 baseline.",
+            "risk": risks[2]["risk"] if len(risks) > 2 else "早期获取无法稳定转化为留存或复购。",
+            "evidence_or_assumption": risks[2]["mitigation"] if len(risks) > 2 else "Assumes the selected route can sustain beyond first-touch acquisition.",
+        },
+    ]
 
 
 def _signal_text(signals: list[dict], idx: int) -> str | None:
