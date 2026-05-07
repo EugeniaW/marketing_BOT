@@ -1,0 +1,87 @@
+{
+  "topic": "AI 面试 Copilot",
+  "collected_at": "2026-05-07",
+  "source_count": 3,
+  "facts": [
+    {
+      "content": "ICIMS 与 Aptitude Research 在 2026 年 4 月发布的研究显示，约 74% 的企业反馈候选人已经在求职过程中使用 AI，企业端对 AI 招聘流程的规模化应用仍在追赶。",
+      "evidence_level": "direct",
+      "source_note": "icims.com",
+      "url": "https://www.icims.com/company/newsroom/aiadoptionreport2026/",
+      "access_date": "2026-05-07",
+      "confidence": "high",
+      "source_kind": "trusted"
+    },
+    {
+      "content": "Gartner 于 2025 年 7 月发布的调查显示，仅 26% 的求职者相信 AI 会公平评估自己，同时 39% 的候选人表示自己在申请过程中使用过 AI。",
+      "evidence_level": "direct",
+      "source_note": "gartner.com",
+      "url": "https://www.gartner.com/en/newsroom/press-releases/2025-07-31-gartner-survey-shows-just-26-percent-of-job-applicants-trust-ai-will-fairly-evaluate-them",
+      "access_date": "2026-05-07",
+      "confidence": "high",
+      "source_kind": "trusted"
+    },
+    {
+      "content": "npj Digital Medicine 在 2025 年 12 月发表的研究指出，生成式 AI 已经影响虚拟面试中的候选人行为与评估可靠性，院校和组织需要重新设计监测与公平性机制。",
+      "evidence_level": "direct",
+      "source_note": "nature.com",
+      "url": "https://www.nature.com/articles/s41746-025-02256-z",
+      "access_date": "2026-05-07",
+      "confidence": "medium",
+      "source_kind": "trusted"
+    }
+  ],
+  "observations": [
+    {
+      "content": "AI 面试工具的商业机会不在于替代招聘团队，而在于同时处理候选人侧 AI 使用、企业侧效率诉求与公平透明要求。",
+      "evidence_level": "observed",
+      "source_note": "scenario synthesis",
+      "url": "https://www.icims.com/company/newsroom/aiadoptionreport2026/",
+      "access_date": "2026-05-07",
+      "confidence": "medium",
+      "source_kind": "trusted"
+    }
+  ],
+  "inferences": [],
+  "gaps": [
+    {
+      "description": "缺少中国区招聘团队采购数据",
+      "impact": "medium",
+      "handling": "客户交付前需补充本地招聘 SaaS 采购样本"
+    },
+    {
+      "description": "缺少具体竞品定价页",
+      "impact": "medium",
+      "handling": "销售策略需补充定价与包装对比"
+    }
+  ],
+  "works_cited": [
+    "[1]. ICIMS & Aptitude Research, AI adoption in talent acquisition, 2026-04-30, https://www.icims.com/company/newsroom/aiadoptionreport2026/",
+    "[2]. Gartner, Job applicants trust AI fairness survey, 2025-07-31, https://www.gartner.com/en/newsroom/press-releases/2025-07-31-gartner-survey-shows-just-26-percent-of-job-applicants-trust-ai-will-fairly-evaluate-them",
+    "[3]. npj Digital Medicine, GenAI impact on virtual interview reliability, 2025-12-23, https://www.nature.com/articles/s41746-025-02256-z"
+  ],
+  "evidence_summary": {
+    "topic": "AI 面试 Copilot",
+    "summary": "3 条 facts / 1 条 observation / 3 条引用；重点信号集中在候选人 AI 采用、信任风险与面试可靠性。",
+    "source_health": {
+      "attempted_sources": 3,
+      "fetched_sources": 3,
+      "failed_sources": 0,
+      "distinct_domains": 3,
+      "duplicate_sources_skipped": 0,
+      "weak_sources_skipped": 0
+    },
+    "fact_quality": {
+      "strong_facts": 2,
+      "medium_facts": 1,
+      "search_snippet_facts": 0,
+      "duplicate_paragraphs_skipped": 0
+    },
+    "trust_note": "适合商业方向判断，但仍需客户细分与地区采购数据补强。",
+    "top_gaps": [
+      "缺少中国区招聘团队采购数据",
+      "缺少具体竞品定价页"
+    ]
+  },
+  "fetch_log": []
+}

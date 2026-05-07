@@ -1,0 +1,59 @@
+{
+  "generated_at": "2026-05-07",
+  "source_fact_count": 3,
+  "market_signals": [
+    {
+      "signal": "候选人对 AI 的使用速度已经快于雇主端流程改造，AI 面试 Copilot 更适合帮助招聘团队处理 AI 化候选人，而不是只做基础自动筛选。",
+      "key_number": "74%",
+      "evidence_ref": [
+        "facts[0]"
+      ],
+      "confidence": "high"
+    },
+    {
+      "signal": "只有 26% 的求职者相信 AI 能公平评估自己，说明透明度、可解释性和人工兜底会直接影响转化与品牌信任。",
+      "key_number": "26%",
+      "evidence_ref": [
+        "facts[1]"
+      ],
+      "confidence": "high"
+    },
+    {
+      "signal": "生成式 AI 已经改变虚拟面试中的作答行为与评估可靠性，产品需要同时提供面试结构化辅助、异常检测和审计能力。",
+      "key_number": null,
+      "evidence_ref": [
+        "facts[2]"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "user_decision_patterns": [
+    {
+      "pattern": "招聘团队希望缩短筛选和面试组织时间，但不愿承担公平性和误判风险。",
+      "trigger": "高量招聘或远程面试增长",
+      "friction": "担心候选人体验下降与合规风险",
+      "evidence_ref": [
+        "facts[0]",
+        "facts[1]"
+      ]
+    }
+  ],
+  "contrarian_findings": [
+    {
+      "claim": "AI 招聘产品的阻力不是功能不足，而是候选人对公正性与可信度的低信任。",
+      "why_contrarian": "很多团队先追求自动化效率，但市场信任本身就是核心产品变量。",
+      "evidence_ref": [
+        "facts[1]"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "data_gaps": [
+    {
+      "description": "缺少本地招聘 SaaS 渠道数据",
+      "impact": "medium",
+      "handling": "需要补充中国区 HR 团队采购样本"
+    }
+  ],
+  "insight_summary": "AI 面试 Copilot 的商业重点应放在可信评估、人工协同和面试质量控制。"
+}

@@ -16,6 +16,7 @@ COMMERCIAL_REPORT_SECTIONS = [
     "competitor_landscape",
     "strategic_options",
     "recommended_strategy",
+    "marketing_playbook",
     "priority_matrix",
     "action_plan_90_days",
     "risks_and_assumptions",
@@ -124,6 +125,7 @@ def commercial_report_template() -> dict:
         "competitor_landscape": {},
         "strategic_options": [],
         "recommended_strategy": {},
+        "marketing_playbook": {},
         "priority_matrix": [],
         "action_plan_90_days": [],
         "risks_and_assumptions": {},
@@ -222,6 +224,26 @@ def normalize_risks_and_assumptions(raw) -> dict:
     return {"key_risks": [], "assumptions": []}
 
 
+def normalize_marketing_playbook(raw) -> dict:
+    if not isinstance(raw, dict):
+        return {
+            "applied_playbooks": [],
+            "selected_strategy_modules": [],
+            "execution_steps": [],
+            "metrics_recommendation": [],
+            "risks": [],
+            "why_these_modules": [],
+        }
+    return {
+        "applied_playbooks": normalize_key_actions(raw.get("applied_playbooks")),
+        "selected_strategy_modules": normalize_object_list(raw.get("selected_strategy_modules")),
+        "execution_steps": normalize_object_list(raw.get("execution_steps")),
+        "metrics_recommendation": normalize_object_list(raw.get("metrics_recommendation")),
+        "risks": normalize_key_actions(raw.get("risks")),
+        "why_these_modules": normalize_key_actions(raw.get("why_these_modules")),
+    }
+
+
 def validate_report_contract(report: dict) -> list[str]:
     issues = []
     for field in ("action_plan_90_days", "priority_matrix", "strategic_options"):
@@ -239,6 +261,7 @@ def ensure_report_shape(report: dict) -> dict:
     for key, value in report.items():
         shaped[key] = value
     shaped["strategic_options"] = normalize_object_list(shaped.get("strategic_options"))
+    shaped["marketing_playbook"] = normalize_marketing_playbook(shaped.get("marketing_playbook"))
     shaped["priority_matrix"] = normalize_object_list(shaped.get("priority_matrix"))
     shaped["action_plan_90_days"] = normalize_action_plan(shaped.get("action_plan_90_days"))
     shaped["risks_and_assumptions"] = normalize_risks_and_assumptions(shaped.get("risks_and_assumptions"))

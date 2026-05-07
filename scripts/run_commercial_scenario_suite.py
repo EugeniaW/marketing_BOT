@@ -1,4 +1,4 @@
-"""Run a reproducible cross-domain commercial scenario suite."""
+"""Run a reproducible cross-domain commercial scenario suite from committed fixtures."""
 
 from __future__ import annotations
 
@@ -16,36 +16,49 @@ from agents.coordinator_agent import CoordinatorAgent
 from scripts.validate_commercial_output import validate_report_path
 
 
+FIXTURE_ROOT = ROOT / "tests" / "fixtures" / "scenario_suite"
 SCENARIOS = [
     {
         "topic": "白酒",
-        "fixture_dir": ROOT / "reports/research-白酒-2026-05-07",
-        "fixture_label": "exact_existing_baijiu_fixture",
+        "fixture_name": "baijiu",
+        "fixture_label": "committed_baijiu_fixture",
+        "required": True,
     },
     {
         "topic": "AI 面试 Copilot",
-        "fixture_dir": ROOT / "research/scenario_fixtures/ai_interview_copilot",
-        "fixture_label": "exact_ai_interview_fixture",
+        "fixture_name": "ai_interview_copilot",
+        "fixture_label": "committed_ai_interview_fixture",
+        "required": True,
     },
     {
         "topic": "B2B SaaS 客服自动化工具",
-        "fixture_dir": ROOT / "research/scenario_fixtures/b2b_saas_customer_service_automation",
-        "fixture_label": "exact_customer_service_saas_fixture",
+        "fixture_name": "b2b_saas_customer_service_automation",
+        "fixture_label": "committed_customer_service_saas_fixture",
+        "required": True,
+    },
+    {
+        "topic": "高端护肤品牌电商增长",
+        "fixture_name": "ecommerce_skincare",
+        "fixture_label": "committed_ecommerce_skincare_fixture",
+        "required": True,
     },
     {
         "topic": "新中式咖啡品牌",
-        "fixture_dir": ROOT / "research/scenario_fixtures/new_chinese_style_coffee_brand",
-        "fixture_label": "exact_new_chinese_coffee_fixture",
+        "fixture_name": "new_chinese_style_coffee_brand",
+        "fixture_label": "committed_new_chinese_coffee_fixture",
+        "required": False,
     },
     {
         "topic": "出海 AI 视频剪辑工具",
-        "fixture_dir": ROOT / "research/scenario_fixtures/cross_border_ai_video_editing_tool",
-        "fixture_label": "exact_cross_border_ai_video_fixture",
+        "fixture_name": "cross_border_ai_video_editing_tool",
+        "fixture_label": "committed_cross_border_ai_video_fixture",
+        "required": False,
     },
     {
         "topic": "高端护肤品牌",
-        "fixture_dir": ROOT / "research/scenario_fixtures/premium_skincare_brand",
-        "fixture_label": "exact_premium_skincare_fixture",
+        "fixture_name": "premium_skincare_brand",
+        "fixture_label": "committed_premium_skincare_fixture",
+        "required": False,
     },
 ]
 
@@ -61,6 +74,10 @@ def safe_topic(topic: str) -> str:
     return text.strip("_") or "scenario"
 
 
+def fixture_path(fixture_name: str) -> Path:
+    return FIXTURE_ROOT / fixture_name
+
+
 def required_fixture(path: Path) -> Path:
     if not (path / "evidence.json").exists() or not (path / "insights.json").exists():
         raise FileNotFoundError(f"Fixture missing evidence or insights: {path}")
@@ -69,7 +86,7 @@ def required_fixture(path: Path) -> Path:
 
 def run_scenario(coordinator: CoordinatorAgent, scenario: dict) -> dict:
     topic = scenario["topic"]
-    fixture = required_fixture(Path(scenario["fixture_dir"]))
+    fixture = required_fixture(fixture_path(scenario["fixture_name"]))
     slug = safe_topic(topic)
     result = coordinator.generate_strategy(
         topic=topic,
@@ -99,16 +116,20 @@ def run_scenario(coordinator: CoordinatorAgent, scenario: dict) -> dict:
     metrics = validation["metrics"]
     summary_row = {
         "topic": topic,
+        "fixture_name": scenario["fixture_name"],
         "status": "ok",
         "has_diagnosis": str(metrics["has_diagnosis"]).lower(),
         "has_recommendation": str(metrics["has_recommendation"]).lower(),
         "has_target_customer": str(metrics["has_target_customer"]).lower(),
+        "has_marketing_playbook": str(metrics["has_marketing_playbook"]).lower(),
         "has_priority_matrix": str(metrics["has_priority_matrix"]).lower(),
         "has_90_day_plan": str(metrics["has_90_day_plan"]).lower(),
         "duplicate_actions": str(bool(metrics["duplicate_actions"])).lower(),
         "placeholder_count": str(metrics["placeholder_count"]),
         "raw_copy_risk": str(bool(metrics["raw_copy_risk"])).lower(),
         "quality_gate_status": metrics["quality_gate_status"],
+        "playbook_metrics_count": str(metrics["playbook_metrics_count"]),
+        "ecommerce_module_count": str(metrics["ecommerce_module_count"]),
         "pass_or_fail": "pass" if validation["valid"] else "fail",
     }
     return {
@@ -116,6 +137,49 @@ def run_scenario(coordinator: CoordinatorAgent, scenario: dict) -> dict:
         "scenario_path": str(scenario_path),
         "validation": validation,
         "summary_row": summary_row,
+    }
+
+
+def skipped_result(scenario: dict, reason: str) -> dict:
+    return {
+        "topic": scenario["topic"],
+        "scenario_path": "",
+        "validation": {
+            "valid": True,
+            "issues": [reason],
+            "metrics": {
+                "has_diagnosis": False,
+                "has_recommendation": False,
+                "has_target_customer": False,
+                "has_marketing_playbook": False,
+                "has_priority_matrix": False,
+                "has_90_day_plan": False,
+                "duplicate_actions": [],
+                "placeholder_count": 0,
+                "raw_copy_risk": [],
+                "quality_gate_status": "skipped",
+                "playbook_metrics_count": 0,
+                "ecommerce_module_count": 0,
+            },
+        },
+        "summary_row": {
+            "topic": scenario["topic"],
+            "fixture_name": scenario["fixture_name"],
+            "status": f"skipped:{reason}",
+            "has_diagnosis": "false",
+            "has_recommendation": "false",
+            "has_target_customer": "false",
+            "has_marketing_playbook": "false",
+            "has_priority_matrix": "false",
+            "has_90_day_plan": "false",
+            "duplicate_actions": "false",
+            "placeholder_count": "0",
+            "raw_copy_risk": "false",
+            "quality_gate_status": "skipped",
+            "playbook_metrics_count": "0",
+            "ecommerce_module_count": "0",
+            "pass_or_fail": "skipped",
+        },
     }
 
 
@@ -129,6 +193,56 @@ def main() -> int:
 
     for scenario in SCENARIOS:
         topic = scenario["topic"]
+        fixture = fixture_path(scenario["fixture_name"])
+        if not fixture.exists():
+            reason = f"fixture_not_found:{fixture}"
+            if scenario["required"]:
+                suite_failed = True
+                result = {
+                    "topic": topic,
+                    "scenario_path": "",
+                    "validation": {
+                        "valid": False,
+                        "issues": [reason],
+                        "metrics": {
+                            "has_diagnosis": False,
+                            "has_recommendation": False,
+                            "has_target_customer": False,
+                            "has_marketing_playbook": False,
+                            "has_priority_matrix": False,
+                            "has_90_day_plan": False,
+                            "duplicate_actions": [],
+                            "placeholder_count": 0,
+                            "raw_copy_risk": [],
+                            "quality_gate_status": "error",
+                            "playbook_metrics_count": 0,
+                            "ecommerce_module_count": 0,
+                        },
+                    },
+                    "summary_row": {
+                        "topic": topic,
+                        "fixture_name": scenario["fixture_name"],
+                        "status": f"error:{reason}",
+                        "has_diagnosis": "false",
+                        "has_recommendation": "false",
+                        "has_target_customer": "false",
+                        "has_marketing_playbook": "false",
+                        "has_priority_matrix": "false",
+                        "has_90_day_plan": "false",
+                        "duplicate_actions": "false",
+                        "placeholder_count": "0",
+                        "raw_copy_risk": "false",
+                        "quality_gate_status": "error",
+                        "playbook_metrics_count": "0",
+                        "ecommerce_module_count": "0",
+                        "pass_or_fail": "fail",
+                    },
+                }
+            else:
+                result = skipped_result(scenario, reason)
+            results.append(result)
+            continue
+
         try:
             result = run_scenario(coordinator, scenario)
         except Exception as exc:
@@ -140,25 +254,32 @@ def main() -> int:
                     "has_diagnosis": False,
                     "has_recommendation": False,
                     "has_target_customer": False,
+                    "has_marketing_playbook": False,
                     "has_priority_matrix": False,
                     "has_90_day_plan": False,
                     "duplicate_actions": [],
                     "placeholder_count": 0,
                     "raw_copy_risk": [],
                     "quality_gate_status": "error",
+                    "playbook_metrics_count": 0,
+                    "ecommerce_module_count": 0,
                 }},
                 "summary_row": {
                     "topic": topic,
+                    "fixture_name": scenario["fixture_name"],
                     "status": f"error:{exc}",
                     "has_diagnosis": "false",
                     "has_recommendation": "false",
                     "has_target_customer": "false",
+                    "has_marketing_playbook": "false",
                     "has_priority_matrix": "false",
                     "has_90_day_plan": "false",
                     "duplicate_actions": "false",
                     "placeholder_count": "0",
                     "raw_copy_risk": "false",
                     "quality_gate_status": "error",
+                    "playbook_metrics_count": "0",
+                    "ecommerce_module_count": "0",
                     "pass_or_fail": "fail",
                 },
             }
@@ -171,16 +292,20 @@ def main() -> int:
             handle,
             fieldnames=[
                 "topic",
+                "fixture_name",
                 "status",
                 "has_diagnosis",
                 "has_recommendation",
                 "has_target_customer",
+                "has_marketing_playbook",
                 "has_priority_matrix",
                 "has_90_day_plan",
                 "duplicate_actions",
                 "placeholder_count",
                 "raw_copy_risk",
                 "quality_gate_status",
+                "playbook_metrics_count",
+                "ecommerce_module_count",
                 "pass_or_fail",
             ],
         )
@@ -189,6 +314,7 @@ def main() -> int:
             writer.writerow(item["summary_row"])
 
     print(json.dumps({
+        "fixture_root": str(FIXTURE_ROOT),
         "summary_csv": str(SUMMARY_PATH),
         "results": [
             {

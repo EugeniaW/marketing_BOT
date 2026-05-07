@@ -26,6 +26,7 @@ REQUIRED_FIELDS = [
     "business_diagnosis",
     "target_customer",
     "recommended_strategy",
+    "marketing_playbook",
     "strategic_options",
     "priority_matrix",
     "action_plan_90_days",
@@ -50,17 +51,6 @@ def _contains_chinese_run(text: str, minimum: int = 50) -> bool:
 
 def _normalize(text: str) -> str:
     return re.sub(r"\s+", "", str(text or "")).strip()
-
-
-def _string_fields(value):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, list):
-        for item in value:
-            yield from _string_fields(item)
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from _string_fields(item)
 
 
 def _count_placeholders(report: dict) -> int:
@@ -139,6 +129,15 @@ def validate_report_payload(report: dict) -> dict:
     if not (report.get("action_plan_90_days") or []):
         issues.append("empty_action_plan_90_days")
 
+    marketing_playbook = report.get("marketing_playbook", {}) or {}
+    metrics_recommendation = marketing_playbook.get("metrics_recommendation", []) or []
+    if not metrics_recommendation:
+        issues.append("empty_marketing_playbook_metrics_recommendation")
+    if "ecommerce" in (marketing_playbook.get("applied_playbooks") or []):
+        selected_modules = marketing_playbook.get("selected_strategy_modules", []) or []
+        if not selected_modules:
+            issues.append("ecommerce_playbook_missing_selected_strategy_modules")
+
     quality_gate = report.get("quality_gate", {}) or {}
     quality_gate_status = str(quality_gate.get("status", "")).strip() or "missing"
     quality_gate_issues = quality_gate.get("issues", []) or []
@@ -156,12 +155,15 @@ def validate_report_payload(report: dict) -> dict:
             "has_diagnosis": not is_blank(report.get("business_diagnosis")),
             "has_recommendation": not is_blank(report.get("recommended_strategy")),
             "has_target_customer": not is_blank(report.get("target_customer")),
+            "has_marketing_playbook": not is_blank(marketing_playbook),
             "has_priority_matrix": bool(report.get("priority_matrix")),
             "has_90_day_plan": bool(report.get("action_plan_90_days")),
             "duplicate_actions": duplicates,
             "placeholder_count": _count_placeholders(report),
             "raw_copy_risk": raw_copy_offenders,
             "quality_gate_status": quality_gate_status,
+            "playbook_metrics_count": len(metrics_recommendation),
+            "ecommerce_module_count": len(marketing_playbook.get("selected_strategy_modules", []) or []),
         },
     }
     return result

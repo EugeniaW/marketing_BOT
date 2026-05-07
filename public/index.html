@@ -103,6 +103,25 @@
       </div>
 
       <div class="panel section">
+        <h2>Marketing Playbook Coverage</h2>
+        <div id="playbook-summary" class="grid"></div>
+        <div class="grid section">
+          <div>
+            <h3>Selected Strategy Modules</h3>
+            <div id="playbook-modules" class="grid"></div>
+          </div>
+          <div>
+            <h3>Execution Workflow</h3>
+            <div id="playbook-steps" class="grid"></div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Recommended Metrics</h3>
+          <div id="playbook-metrics" class="grid"></div>
+        </div>
+      </div>
+
+      <div class="panel section">
         <h2>Priority Matrix</h2>
         <table>
           <thead>
@@ -314,6 +333,43 @@
       root.innerHTML = `<p class="empty-state">${message}</p>`;
     }
 
+    function normalizeMarketingPlaybook(raw) {
+      const item = raw && typeof raw === "object" ? raw : {};
+      return {
+        applied_playbooks: normalizeStringList(item.applied_playbooks),
+        selected_strategy_modules: normalizeObjectArray(item.selected_strategy_modules, (_key, value) => {
+          const row = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+          return {
+            strategy_name: safeText(row.strategy_name ?? row.name),
+            what_it_solves: safeText(row.what_it_solves),
+            when_to_use: safeText(row.when_to_use),
+            suggested_metrics: normalizeStringList(row.suggested_metrics),
+            common_risks: normalizeStringList(row.common_risks),
+            selection_reason: safeText(row.selection_reason)
+          };
+        }),
+        execution_steps: normalizeObjectArray(item.execution_steps, (_key, value) => {
+          const row = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+          return {
+            step_name: safeText(row.step_name ?? row.name),
+            objective: safeText(row.objective),
+            core_questions: normalizeStringList(row.core_questions),
+            execution_notes: normalizeStringList(row.execution_notes)
+          };
+        }),
+        metrics_recommendation: normalizeObjectArray(item.metrics_recommendation, (_key, value) => {
+          const row = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+          return {
+            metric: safeText(row.metric ?? row.name),
+            why_it_matters: safeText(row.why_it_matters ?? row.value),
+            review_cadence: safeText(row.review_cadence)
+          };
+        }),
+        risks: normalizeStringList(item.risks),
+        why_these_modules: normalizeStringList(item.why_these_modules)
+      };
+    }
+
     function renderTableEmptyState(root, columnCount, message) {
       root.innerHTML = `<tr><td colspan="${columnCount}"><p class="empty-state">${message}</p></td></tr>`;
     }
@@ -322,6 +378,7 @@
       const report = data.report || {};
       const gate = data.gate_result || {};
       const strategicOptions = normalizeStrategicOptions(report.strategic_options);
+      const playbook = normalizeMarketingPlaybook(report.marketing_playbook);
       const priorityMatrix = normalizePriorityMatrix(report.priority_matrix);
       const actionPlan = normalizeActionPlan(report.action_plan_90_days);
       const evidenceTable = normalizeEvidenceTable(report.evidence_table);
@@ -342,6 +399,56 @@
         node.className = "card";
         node.innerHTML = `<h3>${option.option || "Option"}</h3><p>${option.thesis || ""}</p><p><strong>Upside:</strong> ${option.upside || "Not provided."}</p><p><strong>Risk:</strong> ${option.risk || "Not provided."}</p><p><strong>Confidence:</strong> ${option.confidence || "unknown"}</p>`;
         optionsRoot.appendChild(node);
+      });
+
+      const playbookSummary = document.getElementById("playbook-summary");
+      playbookSummary.innerHTML = "";
+      const playbookSummaryCards = [
+        { title: "Applied Playbooks", body: playbook.applied_playbooks.join(", ") || "No specialized playbook applied." },
+        { title: "Why These Modules", body: playbook.why_these_modules.join(" ") || "No playbook rationale available." },
+        { title: "Key Risks", body: playbook.risks.join("；") || "No explicit playbook risks available." }
+      ];
+      playbookSummaryCards.forEach((card) => {
+        const node = document.createElement("div");
+        node.className = "card";
+        node.innerHTML = `<h3>${card.title}</h3><p>${card.body}</p>`;
+        playbookSummary.appendChild(node);
+      });
+
+      const playbookModules = document.getElementById("playbook-modules");
+      playbookModules.innerHTML = "";
+      if (!playbook.selected_strategy_modules.length) {
+        renderGridEmptyState(playbookModules, "No specialized playbook modules selected for this topic.");
+      }
+      playbook.selected_strategy_modules.forEach((module) => {
+        const node = document.createElement("div");
+        node.className = "card";
+        node.innerHTML = `<h3>${module.strategy_name || "Module"}</h3><p>${module.what_it_solves || ""}</p><p><strong>When to use:</strong> ${module.when_to_use || "Not provided."}</p><p><strong>Why selected:</strong> ${module.selection_reason || "Not provided."}</p><p><strong>Metrics:</strong> ${(module.suggested_metrics || []).join(", ") || "Not provided."}</p>`;
+        playbookModules.appendChild(node);
+      });
+
+      const playbookSteps = document.getElementById("playbook-steps");
+      playbookSteps.innerHTML = "";
+      if (!playbook.execution_steps.length) {
+        renderGridEmptyState(playbookSteps, "No execution workflow available.");
+      }
+      playbook.execution_steps.forEach((step) => {
+        const node = document.createElement("div");
+        node.className = "card";
+        node.innerHTML = `<h3>${step.step_name || "Step"}</h3><p>${step.objective || ""}</p><ul class="list">${(step.core_questions || []).map((item) => `<li>${item}</li>`).join("")}</ul><p>${(step.execution_notes || []).join(" ")}</p>`;
+        playbookSteps.appendChild(node);
+      });
+
+      const playbookMetrics = document.getElementById("playbook-metrics");
+      playbookMetrics.innerHTML = "";
+      if (!playbook.metrics_recommendation.length) {
+        renderGridEmptyState(playbookMetrics, "No playbook metrics recommendation available.");
+      }
+      playbook.metrics_recommendation.forEach((metric) => {
+        const node = document.createElement("div");
+        node.className = "card";
+        node.innerHTML = `<h3>${metric.metric || "Metric"}</h3><p>${metric.why_it_matters || ""}</p><p><strong>Review cadence:</strong> ${metric.review_cadence || "Not provided."}</p>`;
+        playbookMetrics.appendChild(node);
       });
 
       const priorityBody = document.getElementById("priority-body");

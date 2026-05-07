@@ -1,4 +1,4 @@
-"""Production-grade skill loading, validation, registry, and routing."""
+"""Legacy metadata-based Telegram skill router. The canonical web multi-agent system is orchestration/skill_registry.py + skills/*.py."""
 
 from __future__ import annotations
 

@@ -12,6 +12,7 @@ from skills.content_strategy_skill import ContentStrategySkill
 from skills.evidence_distiller_skill import EvidenceDistillerSkill
 from skills.icp_analysis_skill import ICPAnalysisSkill
 from skills.market_research_skill import MarketResearchSkill
+from skills.playbook_strategy_skill import PlaybookStrategySkill
 from skills.synthesis_skill import SynthesisSkill
 
 
@@ -23,6 +24,7 @@ SKILL_REGISTRY = {
     "commercial_strategy": CommercialStrategySkill,
     "content_strategy": ContentStrategySkill,
     "channel_strategy": ChannelStrategySkill,
+    "playbook_strategy": PlaybookStrategySkill,
     "campaign_planning": CampaignPlanningSkill,
     "commercial_quality_gate": CommercialQualityGateSkill,
     "synthesis": SynthesisSkill,

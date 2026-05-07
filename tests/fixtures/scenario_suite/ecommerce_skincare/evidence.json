@@ -1,0 +1,81 @@
+{
+  "topic": "高端护肤品牌电商增长",
+  "collected_at": "2026-05-07",
+  "source_count": 3,
+  "facts": [
+    {
+      "content": "Estée Lauder 在 2026 财年第三季度披露，中国内地成为其增长领先区域之一，并在高端美妆市场继续获得份额，品牌驱动来自 La Mer、Estée Lauder 和 Tom Ford。",
+      "evidence_level": "direct",
+      "source_note": "elcompanies.com",
+      "url": "https://www.elcompanies.com/en/news-and-media/newsroom/press-releases/2026/05-01-2026-110042145",
+      "access_date": "2026-05-07",
+      "confidence": "high",
+      "source_kind": "trusted"
+    },
+    {
+      "content": "Estée Lauder 在 2025 财年结果中强调，其在中国市场多个类目和渠道继续获得高端美妆份额增长，11.11 期间 La Mer 和 Estée Lauder 在抖音、京东和天猫保持高位排名。",
+      "evidence_level": "direct",
+      "source_note": "elcompanies.com",
+      "url": "https://www.elcompanies.com/en/news-and-media/newsroom/press-releases/2025/08-20-2025-110025649",
+      "access_date": "2026-05-07",
+      "confidence": "high",
+      "source_kind": "trusted"
+    },
+    {
+      "content": "Yatsen 在 2025 年第四季度披露，其护肤品牌收入同比增长 51.9% 至 8.428 亿元人民币，说明中国高端护肤赛道仍存在本土品牌升级空间。",
+      "evidence_level": "direct",
+      "source_note": "prnewswire.com",
+      "url": "https://www.prnewswire.com/news-releases/yatsen-announces-fourth-quarter-and-full-year-2025-financial-results-302700794.html",
+      "access_date": "2026-05-07",
+      "confidence": "high",
+      "source_kind": "trusted"
+    }
+  ],
+  "observations": [
+    {
+      "content": "高端护肤品牌要同时面对国际大牌在渠道与心智上的强势，以及本土品牌在成分叙事和文化认同上的升级竞争。",
+      "evidence_level": "observed",
+      "source_note": "scenario synthesis",
+      "url": "https://www.elcompanies.com/en/news-and-media/newsroom/press-releases/2025/08-20-2025-110025649",
+      "access_date": "2026-05-07",
+      "confidence": "medium",
+      "source_kind": "trusted"
+    }
+  ],
+  "inferences": [],
+  "gaps": [
+    {
+      "description": "缺少核心客群复购与客单价分层数据",
+      "impact": "medium",
+      "handling": "交付前需补充平台与私域复购数据"
+    }
+  ],
+  "works_cited": [
+    "[1]. Estée Lauder Q3 FY2026 results, 2026-05-01, https://www.elcompanies.com/en/news-and-media/newsroom/press-releases/2026/05-01-2026-110042145",
+    "[2]. Estée Lauder FY2025 results, 2025-08-20, https://www.elcompanies.com/en/news-and-media/newsroom/press-releases/2025/08-20-2025-110025649",
+    "[3]. Yatsen FY2025 results, 2026-03-02, https://www.prnewswire.com/news-releases/yatsen-announces-fourth-quarter-and-full-year-2025-financial-results-302700794.html"
+  ],
+  "evidence_summary": {
+    "topic": "高端护肤品牌",
+    "summary": "3 条 facts / 1 条 observation / 3 条引用；重点信号集中在高端份额争夺、平台排名与本土升级。",
+    "source_health": {
+      "attempted_sources": 3,
+      "fetched_sources": 3,
+      "failed_sources": 0,
+      "distinct_domains": 2,
+      "duplicate_sources_skipped": 0,
+      "weak_sources_skipped": 0
+    },
+    "fact_quality": {
+      "strong_facts": 3,
+      "medium_facts": 0,
+      "search_snippet_facts": 0,
+      "duplicate_paragraphs_skipped": 0
+    },
+    "trust_note": "可支持品牌方向判断，但仍需补充复购和用户分层数据。",
+    "top_gaps": [
+      "缺少核心客群复购与客单价分层数据"
+    ]
+  },
+  "fetch_log": []
+}

@@ -74,6 +74,7 @@ def execution_trace():
 
 @app.get("/debug/skills")
 def debug_skills():
+    # Canonical web debug surface: validate only orchestration.skill_registry and class-based skills.
     validation = validate_registry()
     trace_path = Path("logs/execution_trace.json")
     last_execution_trace = []

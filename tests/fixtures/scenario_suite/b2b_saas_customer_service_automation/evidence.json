@@ -1,0 +1,81 @@
+{
+  "topic": "B2B SaaS 客服自动化工具",
+  "collected_at": "2026-05-07",
+  "source_count": 3,
+  "facts": [
+    {
+      "content": "Gartner 在 2026 年 2 月的调查显示，91% 的客服负责人正承受来自高层的 AI 落地压力，重点目标是满意度、效率和自助成功率。",
+      "evidence_level": "direct",
+      "source_note": "gartner.com",
+      "url": "https://www.gartner.com/en/newsroom/press-releases/2026-02-18-gartner-survey-finds-ninety-one-percent-of-customer-service-leaders-under-pressure-to-implement-ai-in-2026",
+      "access_date": "2026-05-07",
+      "confidence": "high",
+      "source_kind": "trusted"
+    },
+    {
+      "content": "Gartner 在 2026 年 4 月进一步指出，85% 的客服负责人正在扩展人工坐席职责，只有 31% 计划以 AI 直接裁撤一线岗位。",
+      "evidence_level": "direct",
+      "source_note": "gartner.com",
+      "url": "https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-survey-finds-eighty-five-percent-of-service-and-support-leaders-are-expanding-human-agent-responsibilities-despite-expectations-of-mass-ai-layoffs",
+      "access_date": "2026-05-07",
+      "confidence": "high",
+      "source_kind": "trusted"
+    },
+    {
+      "content": "Zendesk 在 2025 年 11 月发布的 2026 CX Trends 报告强调，客户已将即时解决、深度个性化和 AI 透明度视为新的服务标准。",
+      "evidence_level": "direct",
+      "source_note": "zendesk.com",
+      "url": "https://www.zendesk.com/newsroom/press-releases/contextual-intelligence-becomes-the-new-standard-for-exceptional-customer-experience-in-2026/",
+      "access_date": "2026-05-07",
+      "confidence": "medium",
+      "source_kind": "trusted"
+    }
+  ],
+  "observations": [
+    {
+      "content": "B2B 客服自动化工具的差异化重点不是单纯替代坐席，而是把 AI、自助、知识库和人工升级流程连接成可量化的解决率系统。",
+      "evidence_level": "observed",
+      "source_note": "scenario synthesis",
+      "url": "https://www.zendesk.com/newsroom/press-releases/contextual-intelligence-becomes-the-new-standard-for-exceptional-customer-experience-in-2026/",
+      "access_date": "2026-05-07",
+      "confidence": "medium",
+      "source_kind": "trusted"
+    }
+  ],
+  "inferences": [],
+  "gaps": [
+    {
+      "description": "缺少中国本地客服软件采购案例",
+      "impact": "medium",
+      "handling": "交付前应补充本地客户访谈"
+    }
+  ],
+  "works_cited": [
+    "[1]. Gartner, Service leaders under pressure to implement AI, 2026-02-18, https://www.gartner.com/en/newsroom/press-releases/2026-02-18-gartner-survey-finds-ninety-one-percent-of-customer-service-leaders-under-pressure-to-implement-ai-in-2026",
+    "[2]. Gartner, Human agent responsibilities expanding despite AI, 2026-04-28, https://www.gartner.com/en/newsroom/press-releases/2026-04-28-gartner-survey-finds-eighty-five-percent-of-service-and-support-leaders-are-expanding-human-agent-responsibilities-despite-expectations-of-mass-ai-layoffs",
+    "[3]. Zendesk, CX Trends 2026, 2025-11-18, https://www.zendesk.com/newsroom/press-releases/contextual-intelligence-becomes-the-new-standard-for-exceptional-customer-experience-in-2026/"
+  ],
+  "evidence_summary": {
+    "topic": "B2B SaaS 客服自动化工具",
+    "summary": "3 条 facts / 1 条 observation / 3 条引用；重点信号集中在 AI 落地压力、人工协同和服务体验标准升级。",
+    "source_health": {
+      "attempted_sources": 3,
+      "fetched_sources": 3,
+      "failed_sources": 0,
+      "distinct_domains": 2,
+      "duplicate_sources_skipped": 0,
+      "weak_sources_skipped": 0
+    },
+    "fact_quality": {
+      "strong_facts": 2,
+      "medium_facts": 1,
+      "search_snippet_facts": 0,
+      "duplicate_paragraphs_skipped": 0
+    },
+    "trust_note": "足以支持 GTM 方向判断，但仍缺本地化采购与竞品定价细节。",
+    "top_gaps": [
+      "缺少中国本地客服软件采购案例"
+    ]
+  },
+  "fetch_log": []
+}

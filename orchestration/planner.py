@@ -49,9 +49,15 @@ DEFAULT_SEQUENCE = [
         "expected_output_key": "channel_strategy",
     },
     {
+        "skill_name": "playbook_strategy",
+        "why_this_skill_is_needed": "Apply reusable playbook modules so the system chooses commerce tactics from a structured framework instead of raw prompting.",
+        "expected_inputs": ["topic", "commercial_strategy", "icp_analysis", "channel_strategy"],
+        "expected_output_key": "playbook_strategy",
+    },
+    {
         "skill_name": "campaign_planning",
-        "why_this_skill_is_needed": "Convert the strategy into a priority matrix and 90-day execution plan.",
-        "expected_inputs": ["commercial_strategy", "channel_strategy", "icp_analysis", "evidence_signals"],
+        "why_this_skill_is_needed": "Convert the strategy and playbook choices into a priority matrix and 90-day execution plan.",
+        "expected_inputs": ["commercial_strategy", "channel_strategy", "icp_analysis", "evidence_signals", "playbook_strategy"],
         "expected_output_key": "campaign_planning",
     },
     {
@@ -63,7 +69,7 @@ DEFAULT_SEQUENCE = [
     {
         "skill_name": "synthesis",
         "why_this_skill_is_needed": "Assemble the final report with the quality-gate result attached.",
-        "expected_inputs": ["evidence", "evidence_signals", "icp_analysis", "competitor_analysis", "commercial_strategy", "channel_strategy", "campaign_plan", "commercial_quality_gate"],
+        "expected_inputs": ["evidence", "evidence_signals", "icp_analysis", "competitor_analysis", "commercial_strategy", "channel_strategy", "campaign_plan", "commercial_quality_gate", "playbook_strategy"],
         "expected_output_key": "synthesis",
     },
 ]
@@ -81,7 +87,8 @@ class Planner:
             "skills": [dict(item) for item in DEFAULT_SEQUENCE],
             "reasoning": [
                 "Start with evidence collection and distillation so weak evidence is visible early.",
-                "Sequence ICP, competitor, and commercial choice before channels and campaigns so strategy is a decision, not a report dump.",
+                "Sequence ICP, competitor, and commercial choice before channels so strategy is a decision, not a report dump.",
+                "Insert the playbook layer after channel strategy so reusable commerce and marketing modules shape execution before campaign planning.",
                 "Run the commercial quality gate before final synthesis so blocked outputs remain visibly blocked.",
             ],
         }

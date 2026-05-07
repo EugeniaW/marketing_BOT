@@ -1,4 +1,4 @@
-"""Validate skill lifecycle contracts and coordinator execution coverage."""
+"""Validate only the canonical class-based skill lifecycle contracts and coordinator execution coverage."""
 
 from __future__ import annotations
 
@@ -24,23 +24,18 @@ EXPECTED_ORDER = [
     "commercial_strategy",
     "content_strategy",
     "channel_strategy",
+    "playbook_strategy",
     "campaign_planning",
     "commercial_quality_gate",
     "synthesis",
 ]
 
-FIXTURE_CANDIDATES = [
-    ROOT / "reports/research-白酒-2026-05-07",
-    ROOT / "research/research-白酒-2026-05-07",
-    ROOT / "reports/research-白酒-2026-04-17",
-    ROOT / "tmp_reports/research-白酒-2026-04-20",
-]
+DEFAULT_SMOKE_FIXTURE = ROOT / "tests" / "fixtures" / "scenario_suite" / "baijiu"
 
 
 def fixture_dir() -> Path | None:
-    for candidate in FIXTURE_CANDIDATES:
-        if (candidate / "evidence.json").exists() and (candidate / "insights.json").exists():
-            return candidate
+    if (DEFAULT_SMOKE_FIXTURE / "evidence.json").exists() and (DEFAULT_SMOKE_FIXTURE / "insights.json").exists():
+        return DEFAULT_SMOKE_FIXTURE
     return None
 
 
@@ -195,6 +190,7 @@ def run_coordinator_smoke(fixture: Path) -> tuple[dict, list[str]]:
     summary = {
         "report_json": result.get("report_json"),
         "output_dir": result.get("output_dir"),
+        "fixture_dir": str(fixture),
         "trace_names": trace_names,
         "trace_statuses": trace_statuses,
         "state_keys": sorted(state_keys),
@@ -217,7 +213,9 @@ def main() -> int:
     fixture = fixture_dir()
     smoke_summary = {}
     if fixture is None:
-        issues.append("missing_fixture_dir")
+        issues.append(
+            f"missing_fixture_dir: expected committed smoke fixture at {DEFAULT_SMOKE_FIXTURE} with evidence.json and insights.json"
+        )
     else:
         smoke_summary, smoke_issues = run_coordinator_smoke(fixture)
         issues.extend(smoke_issues)

@@ -21,6 +21,7 @@ class SynthesisSkill(BaseSkill):
         "channel_strategy",
         "campaign_plan",
         "commercial_quality_gate",
+        "playbook_strategy",
     ]
     output_key = "synthesis"
 
@@ -35,6 +36,7 @@ class SynthesisSkill(BaseSkill):
             commercial_strategy=context.get("commercial_strategy", {}),
             channel_strategy=context.get("channel_strategy", {}),
             campaign_plan=context.get("campaign_plan", {}),
+            playbook_strategy=context.get("playbook_strategy", {}),
             platform=context.platform,
             agent_name=context.identity.get("agent_name", "Marketing Strategy Coordinator"),
             identity=context.identity,

@@ -1,0 +1,34 @@
+{
+  "executive_summary": {
+    "summary": "No recommendation generated",
+    "why_now": "Evidence is too weak to justify timing.",
+    "commercial_attractiveness": "Commercial attractiveness not assessed."
+  },
+  "business_diagnosis": {},
+  "target_customer": {
+    "primary_segment": ""
+  },
+  "recommended_strategy": {
+    "recommendation": "No recommendation generated",
+    "why_this_wins": "Commercial attractiveness not assessed."
+  },
+  "strategic_options": [],
+  "priority_matrix": [
+    {
+      "action": "Entry Price Recruitment",
+      "impact": "Not provided"
+    },
+    {
+      "action": "Entry Price Recruitment",
+      "impact": "Not provided"
+    }
+  ],
+  "action_plan_90_days": [],
+  "risks_and_assumptions": {},
+  "evidence_table": [],
+  "quality_gate": {
+    "status": "downgrade",
+    "issues": []
+  },
+  "execution_trace": []
+}

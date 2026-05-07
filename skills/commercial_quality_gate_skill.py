@@ -19,6 +19,7 @@ class CommercialQualityGateSkill(BaseSkill):
         "commercial_strategy",
         "channel_strategy",
         "campaign_plan",
+        "playbook_strategy",
     ]
     output_key = "commercial_quality_gate"
 
@@ -33,6 +34,7 @@ class CommercialQualityGateSkill(BaseSkill):
             commercial_strategy=context.get("commercial_strategy", {}),
             channel_strategy=context.get("channel_strategy", {}),
             campaign_plan=context.get("campaign_plan", context.get("campaign_planning", {})),
+            playbook_strategy=context.get("playbook_strategy", {}),
             platform=context.platform,
             agent_name=context.identity.get("agent_name", "Marketing Strategy Coordinator"),
             identity=context.identity,

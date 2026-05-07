@@ -1,0 +1,87 @@
+{
+  "generated_at": "2026-05-07",
+  "source_fact_count": 12,
+  "market_signals": [
+    {
+      "signal": "一个值得白酒行业深思的现象已然显现：曾被白酒品牌视作营销战略高地的央视春晚，近年来“含酒量”正持续走低，亮相春晚舞台的白酒品牌数量从2024年的9个，缩减至20",
+      "key_number": null,
+      "evidence_ref": [
+        "facts[2]"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "signal": "这一现象的背后，与白酒行业步入深度调整期密切相关：根据国家统计局的数据显示，2025年中国白酒产量同比下降12.1%，降至354.9万千升，实现连续九年下滑。相",
+      "key_number": "12.1%",
+      "evidence_ref": [
+        "facts[3]"
+      ],
+      "confidence": "high"
+    },
+    {
+      "signal": "此前数年，白酒品牌广告几乎贯穿央视春晚，从独家冠名、整点报时，到节目环节植入、品牌场景露出，白酒品类一度占据春晚广告投放的半壁江山。而如今这种依托春晚霸屏式投放",
+      "key_number": null,
+      "evidence_ref": [
+        "facts[5]"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "signal": "中国酒业协会发布的 《 2024中国白酒产业发展年度报告 》 提出 ， 2025年将是 “ 白酒产业进入到转型重塑的关键一年 ”，报告指出，中国白酒产量下降趋势",
+      "key_number": "414.5万",
+      "evidence_ref": [
+        "facts[6]"
+      ],
+      "confidence": "high"
+    },
+    {
+      "signal": "面对白酒消费新趋势，酒企应该如何紧跟趋势，开拓新市场？如何才能抓住转型机遇、引领酒饮新消费？又应怎样深挖白酒价值、寻找增长新引擎？这些问题，或是白酒行业在202",
+      "key_number": null,
+      "evidence_ref": [
+        "facts[7]"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "signal": "随着白酒市场逐渐年轻化，85后至95后的年轻消费群体正成为主力市场。根据中国酒业协会统计，年轻人已占白酒消费的34%。 里斯咨询发布 的《 年轻人的酒 —— 中",
+      "key_number": "34%",
+      "evidence_ref": [
+        "facts[8]"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "user_decision_patterns": [
+    {
+      "pattern": "从上游白酒企业、中游经销渠道到下游零售终端，白酒全产业链均面临重大的变革与生存挑战",
+      "trigger": null,
+      "friction": "从上游白酒企业、中游经销渠道到下游零售终端，白酒全产业链均面临重大的变革与生存挑战",
+      "evidence_ref": [
+        "facts[0]"
+      ]
+    }
+  ],
+  "contrarian_findings": [
+    {
+      "claim": "一个值得白酒行业深思的现象已然显现：曾被白酒品牌视作营销战略高地的央视春晚，近年来“含酒量”正持续走低，亮相春晚舞台的白酒品牌数量从2024年的9个，缩减至20",
+      "why_contrarian": "与常规预期方向相反，见原文",
+      "evidence_ref": [
+        "facts[2]"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "data_gaps": [
+    {
+      "description": "实时搜索数据（无 BRAVE_API_KEY）",
+      "impact": "high",
+      "handling": "仅基于预置来源，结论范围受限"
+    },
+    {
+      "description": "高置信度直接证据占比偏低",
+      "impact": "medium",
+      "handling": "优先补充含数值、趋势、份额、用户行为的原始页面"
+    }
+  ],
+  "insight_summary": null
+}

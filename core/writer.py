@@ -12,20 +12,30 @@ from core.report_schema import ensure_report_shape, safe_text
 def generate_report_json(
     topic: str,
     output_dir: Path,
-    evidence: dict,
-    evidence_signals: list[dict],
-    icp: dict,
-    competitor: dict,
-    commercial_strategy: dict,
-    channel_strategy: dict,
-    campaign_plan: dict,
+    evidence: dict | None = None,
+    evidence_signals: list[dict] | None = None,
+    icp: dict | None = None,
+    competitor: dict | None = None,
+    commercial_strategy: dict | None = None,
+    channel_strategy: dict | None = None,
+    campaign_plan: dict | None = None,
+    playbook_strategy: dict | None = None,
     platform: str = "小红书 / 抖音",
     agent_name: str = "Marketing Strategy Coordinator",
     identity: dict | None = None,
+    **legacy_kwargs,
 ) -> dict:
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     identity = identity or {}
+    evidence = evidence or {}
+    evidence_signals = evidence_signals or []
+    icp = icp or legacy_kwargs.get("insights") or {}
+    competitor = competitor or {}
+    commercial_strategy = commercial_strategy or legacy_kwargs.get("strategy") or {}
+    channel_strategy = channel_strategy or {}
+    campaign_plan = campaign_plan or {}
+    playbook_strategy = playbook_strategy or {}
 
     recommended = commercial_strategy.get("recommendation") or "No recommendation generated"
     executive_summary = {
@@ -74,6 +84,14 @@ def generate_report_json(
             "channel_thesis": channel_strategy.get("thesis"),
             "why_this_wins": commercial_strategy.get("commercial_attractiveness"),
             "why_alternatives_are_deprioritized": commercial_strategy.get("alternatives_deprioritized", []),
+        },
+        "marketing_playbook": {
+            "applied_playbooks": playbook_strategy.get("applied_playbooks", []),
+            "selected_strategy_modules": playbook_strategy.get("selected_strategy_modules", []),
+            "execution_steps": playbook_strategy.get("execution_steps", []),
+            "metrics_recommendation": playbook_strategy.get("metrics_recommendation", campaign_plan.get("metrics", [])),
+            "risks": playbook_strategy.get("risks", campaign_plan.get("risks_and_assumptions", {}).get("key_risks", [])),
+            "why_these_modules": playbook_strategy.get("why_these_modules", []),
         },
         "priority_matrix": campaign_plan.get("priority_matrix", []),
         "action_plan_90_days": campaign_plan.get("action_plan_90_days", []),

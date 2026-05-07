@@ -1,0 +1,59 @@
+{
+  "generated_at": "2026-05-07",
+  "source_fact_count": 3,
+  "market_signals": [
+    {
+      "signal": "客服负责人普遍承受 AI 落地压力，说明 B2B SaaS 客服自动化工具的切入点应是效率与解决率双重证明，而不是泛化式 AI 叙事。",
+      "key_number": "91%",
+      "evidence_ref": [
+        "facts[0]"
+      ],
+      "confidence": "high"
+    },
+    {
+      "signal": "85% 的团队在扩大人工坐席职责，说明市场更需要 AI 与人工协同的工作流，而不是完全无人化客服。",
+      "key_number": "85%",
+      "evidence_ref": [
+        "facts[1]"
+      ],
+      "confidence": "high"
+    },
+    {
+      "signal": "客户对即时解决、个性化和透明度的要求同步上升，产品要能证明自动化不会牺牲体验与信任。",
+      "key_number": null,
+      "evidence_ref": [
+        "facts[2]"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "user_decision_patterns": [
+    {
+      "pattern": "客服负责人会优先采购能在短周期内证明自助率、一次解决率和人工减负的方案。",
+      "trigger": "支持成本上升与高层 AI KPI 压力",
+      "friction": "担心 AI 上线后体验变差和知识库治理成本增加",
+      "evidence_ref": [
+        "facts[0]",
+        "facts[2]"
+      ]
+    }
+  ],
+  "contrarian_findings": [
+    {
+      "claim": "最强购买理由不是裁员，而是让人工团队处理更高价值问题。",
+      "why_contrarian": "很多自动化工具仍以“替代人工”叙事销售，但当前市场正在向协同增效转移。",
+      "evidence_ref": [
+        "facts[1]"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "data_gaps": [
+    {
+      "description": "缺少本地化采购案例",
+      "impact": "medium",
+      "handling": "补充中国区客户访谈与中标案例"
+    }
+  ],
+  "insight_summary": "客服自动化工具应以高价值人工协同与可量化结果为核心卖点。"
+}

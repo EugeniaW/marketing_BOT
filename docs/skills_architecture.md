@@ -1,5 +1,16 @@
 # Skills Architecture
 
+## Canonical Multi-Agent Skill System
+The primary skill architecture for the web app is the class-based multi-agent system built from:
+- `agents/coordinator_agent.py`
+- `orchestration/planner.py`
+- `orchestration/skill_registry.py`
+- `skills/*.py`
+- `memory/shared_context.py`
+- `playbooks/*.py`
+
+This is the canonical architecture for strategy generation, execution tracing, shared context handoff, class-level skill validation, and reusable playbook application.
+
 ## Unified Contract
 All coordinator-facing skills inherit from `skills/base_skill.py:BaseSkill`.
 Each skill declares:
@@ -34,14 +45,17 @@ The base contract validates the skill metadata, records start and end trace entr
 - `ChannelStrategySkill`: chooses channels and channel roles.
   Needs: `commercial_strategy`, `evidence_signals`, `evidence`
   Writes: `channel_strategy`
+- `PlaybookStrategySkill`: applies reusable playbook logic, including the ecommerce marketing playbook layer when the topic and domain context warrant it.
+  Needs: `topic`, `commercial_strategy`, `icp_analysis`, `channel_strategy`
+  Writes: `playbook_strategy`
 - `CampaignPlanningSkill`: generates the priority matrix and 90-day plan.
-  Needs: `commercial_strategy`, `channel_strategy`, `icp_analysis`, `evidence_signals`
+  Needs: `commercial_strategy`, `channel_strategy`, `icp_analysis`, `evidence_signals`, `playbook_strategy`
   Writes: `campaign_planning`
 - `CommercialQualityGateSkill`: blocks weak strategy outputs before delivery.
   Needs: `evidence`, `evidence_signals`, `icp_analysis`, `competitor_analysis`, `commercial_strategy`, `channel_strategy`, `campaign_plan`
   Writes: `commercial_quality_gate`
 - `SynthesisSkill`: assembles the final report and attaches the gate result.
-  Needs: `evidence`, `evidence_signals`, `icp_analysis`, `competitor_analysis`, `commercial_strategy`, `channel_strategy`, `campaign_plan`, `commercial_quality_gate`
+  Needs: `evidence`, `evidence_signals`, `icp_analysis`, `competitor_analysis`, `commercial_strategy`, `channel_strategy`, `campaign_plan`, `commercial_quality_gate`, `playbook_strategy`
   Writes: `synthesis`
 
 ## Planner and Registry
@@ -51,11 +65,21 @@ The base contract validates the skill metadata, records start and end trace entr
 - `expected_inputs`
 - `expected_output_key`
 
-`orchestration/skill_registry.py` is the single source of truth for loadable skills. It exposes:
+`orchestration/skill_registry.py` is the single source of truth for loadable class-based skills. It exposes:
 - `SKILL_REGISTRY`
 - `list_skills()`
 - `get_skill(name)`
 - `validate_registry()`
+
+## Ecommerce Playbook Layer
+`playbooks/ecommerce_marketing_playbook.py` adds a reusable playbook layer between channel choice and campaign planning.
+It does not blindly prompt for “ecommerce ideas.” Instead it contributes a fixed strategic framework:
+- reusable ecommerce strategy modules such as listing optimization, UGC, KOL, paid ads, lifecycle marketing, and loyalty
+- a stable 6-step execution workflow
+- explicit metrics and common risks for each module
+
+`playbooks/playbook_selector.py` determines whether the ecommerce playbook should apply based on topic, channel context, and domain classification.
+That makes the system more generalizable than raw prompting because the execution layer can reuse a consistent set of ecommerce commercial building blocks across different products and channels.
 
 ## Coordinator Routing
 `agents/coordinator_agent.py`:
@@ -78,20 +102,26 @@ Each execution trace entry records:
 - `output_summary`
 - `error`
 
-## Validation
+## Legacy Telegram Compatibility
+`core/skills_system.py` plus the folder-based `skills/*/SKILL.md` and `skills/*/meta.json` structure are legacy metadata-based Telegram routing compatibility.
+
+That legacy path is kept because `bot.py` may still depend on it. It is not the canonical multi-agent architecture for the web app, coordinator, planner, playbook layer, or shared-context execution model.
+
+## Validation Scope
 Run:
 ```bash
 python3 -m compileall .
 python3 scripts/validate_skills.py
+python3 scripts/run_commercial_scenario_suite.py
 ```
 
-The validator checks:
-- every required skill can be imported and instantiated
-- every skill exposes the required contract fields
-- the registry contains all required skills
-- the planner returns only registered skill names
-- a dry smoke run for `白酒` invokes every required skill
+The validators check only the canonical class-based skill system:
+- every required class-based skill can be imported and instantiated
+- every class-based skill exposes the required contract fields
+- the canonical registry contains all required skills
+- the canonical planner returns only registered skill names
+- a fixture-backed smoke run invokes every required class-based skill
+- the scenario suite verifies final reports, including the marketing_playbook section and ecommerce playbook coverage when applicable
 
-For web debugging, inspect:
-- `GET /debug/skills`
-- `GET /execution-trace`
+For web debugging, `GET /debug/skills` also validates only the canonical class-based skill system.
+It does not inspect the legacy `core/skills_system.py` metadata router.
